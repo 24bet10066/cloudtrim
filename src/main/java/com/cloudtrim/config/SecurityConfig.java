@@ -2,6 +2,7 @@ package com.cloudtrim.config;
 
 import com.cloudtrim.auth.JwtService;
 import com.cloudtrim.common.TenantContext;
+import com.cloudtrim.user.UserRole;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,13 +11,16 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,6 +30,7 @@ import java.util.List;
 
 @Configuration
 @EnableMethodSecurity
+@EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
@@ -38,11 +43,32 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/health", "/swagger-ui/**",
-                                "/v3/api-docs/**", "/static/**", "/").permitAll()
+                        .requestMatchers("/api/auth/**", "/api/health", "/actuator/health", "/", "/index.html")
+                        .permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(problemAuthenticationEntryPoint())
+                        .accessDeniedHandler(problemAccessDeniedHandler()))
                 .addFilterBefore(new JwtFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private AuthenticationEntryPoint problemAuthenticationEntryPoint() {
+        return (request, response, exception) -> writeProblem(response, 401, "Unauthorized",
+                "Authentication is required");
+    }
+
+    private AccessDeniedHandler problemAccessDeniedHandler() {
+        return (request, response, exception) -> writeProblem(response, 403, "Forbidden",
+                "You do not have permission to perform this action");
+    }
+
+    private static void writeProblem(HttpServletResponse response, int status, String title, String detail)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/problem+json");
+        response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"" + title
+                + "\",\"status\":" + status + ",\"detail\":\"" + detail + "\"}");
     }
 
     static class JwtFilter extends OncePerRequestFilter {
@@ -56,22 +82,28 @@ public class SecurityConfig {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                         FilterChain filterChain) throws ServletException, IOException {
             String header = request.getHeader("Authorization");
+            TenantContext.clear();
             try {
                 if (header != null && header.startsWith("Bearer ")) {
-                    Claims claims = jwtService.parseAndValidate(header.substring(7));
-                    String role = jwtService.role(claims);
-                    TenantContext.set(jwtService.tenantId(claims));
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(claims.getSubject(), null,
-                                    List.of(new SimpleGrantedAuthority("ROLE_" + role)));
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    try {
+                        Claims claims = jwtService.parseAndValidate(header.substring(7));
+                        String role = jwtService.role(claims);
+                        if (!UserRole.ADMIN.name().equals(role) && !UserRole.VIEWER.name().equals(role)) {
+                            throw new IllegalArgumentException("Invalid role claim");
+                        }
+                        TenantContext.set(jwtService.tenantId(claims));
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(claims.getSubject(), null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    } catch (RuntimeException exception) {
+                        SecurityContextHolder.clearContext();
+                        TenantContext.clear();
+                        writeProblem(response, 401, "Unauthorized", "Invalid or expired access token");
+                        return;
+                    }
                 }
                 filterChain.doFilter(request, response);
-            } catch (Exception ex) {
-                SecurityContextHolder.clearContext();
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType("application/json");
-                response.getWriter().write("{\"error\":\"Invalid or expired access token\"}");
             } finally {
                 TenantContext.clear();
                 SecurityContextHolder.clearContext();

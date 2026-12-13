@@ -11,16 +11,29 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  ai:
+    openai:
+      api-key: "${OPENAI_API_KEY:}"
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com}"
+      chat:
+        options:
+          model: "${OPENAI_MODEL:gpt-4o-mini}"
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+server:
+  port: "${PORT:8080}"
 
 cloudtrim:
   jwt:

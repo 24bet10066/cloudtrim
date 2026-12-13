@@ -7,5 +7,7 @@ import java.util.UUID;
 
 public interface CloudResourceRepository extends JpaRepository<CloudResource, UUID> {
     List<CloudResource> findByTenantId(UUID tenantId);
+    java.util.Optional<CloudResource> findByTenantIdAndCloudAccountIdAndProviderResourceId(
+            UUID tenantId, UUID cloudAccountId, String providerResourceId);
     void deleteByTenantIdAndCloudAccountId(UUID tenantId, UUID cloudAccountId);
 }

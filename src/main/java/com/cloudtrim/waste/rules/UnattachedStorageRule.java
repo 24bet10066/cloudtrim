@@ -19,7 +19,9 @@ public class UnattachedStorageRule implements WasteRule {
             return Optional.of(new WasteFindingCandidate(
                     "Unattached storage volume: " + resource.getName(),
                     "Provisioned storage volume is not attached to an active VM.",
-                    "MEDIUM", resource.getMonthlyCostUsd()));
+                    "MEDIUM", resource.getMonthlyCostUsd(),
+                    "aws ec2 delete-volume --volume-id " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run"));
         }
         return Optional.empty();
     }

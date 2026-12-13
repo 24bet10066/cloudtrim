@@ -24,7 +24,9 @@ public class IdleVmRule implements WasteRule {
             return Optional.of(new WasteFindingCandidate(
                     "Idle virtual machine: " + resource.getName(),
                     "VM has average CPU below 5% for at least 7 days.",
-                    "HIGH", resource.getMonthlyCostUsd()));
+                    "HIGH", resource.getMonthlyCostUsd(),
+                    "aws ec2 stop-instances --instance-ids " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run"));
         }
         return Optional.empty();
     }

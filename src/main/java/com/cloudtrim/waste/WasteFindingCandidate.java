@@ -6,5 +6,6 @@ public record WasteFindingCandidate(
         String title,
         String description,
         String severity,
-        BigDecimal monthlyWasteUsd
+        BigDecimal monthlyWasteUsd,
+        String remediationCommand
 ) {}

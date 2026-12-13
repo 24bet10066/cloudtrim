@@ -15,11 +15,17 @@ public record FindingResponse(
         String severity,
         BigDecimal monthlyWasteUsd,
         BigDecimal annualWasteUsd,
+        BigDecimal monthlyWasteInr,
+        String remediationCommand,
         String resourceName,
+        String environment,
         Instant detectedAt
 ) {
-    public static FindingResponse from(WasteFinding finding) {
-        String resourceName = null;
+    public static FindingResponse from(WasteFinding finding, BigDecimal usdInr) {
+        String resourceName = finding.getCloudResource() == null
+                ? null : finding.getCloudResource().getName();
+        String environment = finding.getCloudResource() == null
+                ? null : finding.getCloudResource().getEnvironment();
         return new FindingResponse(
                 finding.getId(),
                 finding.getRuleCode(),
@@ -29,7 +35,11 @@ public record FindingResponse(
                 finding.getSeverity(),
                 finding.getMonthlyWasteUsd(),
                 finding.getAnnualWasteUsd(),
+                finding.getMonthlyWasteUsd().multiply(usdInr)
+                        .setScale(2, java.math.RoundingMode.HALF_UP),
+                finding.getRemediationCommand(),
                 resourceName,
+                environment,
                 finding.getDetectedAt());
     }
 }

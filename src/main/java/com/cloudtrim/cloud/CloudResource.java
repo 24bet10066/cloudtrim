@@ -51,8 +51,23 @@ public class CloudResource {
     public CloudAccount getCloudAccount() { return cloudAccount; }
     public String getResourceType() { return resourceType; }
     public String getName() { return name; }
+    public String getProviderResourceId() { return providerResourceId; }
+    public String getRegion() { return region; }
     public String getEnvironment() { return environment; }
     public String getStatus() { return status; }
     public BigDecimal getMonthlyCostUsd() { return monthlyCostUsd; }
     public Map<String, Object> getMetadata() { return metadata; }
+
+    public void refresh(String resourceType, String name, String region, String environment,
+                        String status, BigDecimal monthlyCostUsd, Map<String, Object> metadata) {
+        this.resourceType = resourceType;
+        this.name = name;
+        this.region = region;
+        this.environment = environment;
+        this.status = status;
+        this.monthlyCostUsd = monthlyCostUsd;
+        this.metadata = metadata;
+        this.lastSeenAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
 }

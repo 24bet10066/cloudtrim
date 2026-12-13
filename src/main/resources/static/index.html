@@ -3,60 +3,343 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CloudTrim — Cloud Cost Control</title>
+  <meta name="theme-color" content="#020617">
+  <title>CloudTrim | FinOps Command Center</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <main class="max-w-6xl mx-auto px-6 py-10">
-    <header class="flex items-center justify-between mb-10">
-      <div><p class="text-cyan-400 text-sm font-semibold">CLOUDTRIM</p><h1 class="text-3xl font-bold">Cost Intelligence</h1></div>
-      <button id="demo" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-5 py-3 rounded-lg">Launch Live Demo</button>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3" aria-label="CloudTrim home">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-cyan-400 text-lg font-black text-slate-950">C</span>
+        <span><span class="block text-xs font-bold tracking-[0.24em] text-cyan-300">CLOUDTRIM</span><span class="text-xl font-semibold">FinOps Command Center</span></span>
+      </a>
+      <div class="flex flex-wrap gap-3">
+        <button id="demo" class="rounded-lg bg-cyan-400 px-5 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Launch Live Demo</button>
+        <button id="logout" class="hidden rounded-lg border border-slate-700 px-4 py-3 text-slate-300 hover:bg-slate-800">Sign out</button>
+      </div>
     </header>
-    <section class="grid md:grid-cols-4 gap-4 mb-8" id="kpis"></section>
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-      <h2 class="font-semibold text-xl mb-4">Waste findings</h2>
-      <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400"><tr><th class="text-left py-2">Finding</th><th>Severity</th><th>Status</th><th class="text-right">Monthly waste</th></tr></thead><tbody id="findings"></tbody></table></div>
+
+    <div id="notice" class="mb-5 hidden rounded-lg border px-4 py-3 text-sm" role="status"></div>
+
+    <section id="auth" class="mx-auto grid max-w-4xl gap-6 lg:grid-cols-2">
+      <article class="rounded-2xl border border-slate-800 bg-slate-900 p-7">
+        <p class="mb-2 text-sm font-semibold uppercase tracking-wider text-cyan-300">Secure workspace</p>
+        <h1 class="mb-2 text-2xl font-bold">Sign in to your cloud portfolio</h1>
+        <p class="mb-6 text-sm text-slate-400">Tenant-isolated spend intelligence with deterministic savings calculations.</p>
+        <div class="mb-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-950 p-1">
+          <button id="loginTab" class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium">Sign in</button>
+          <button id="registerTab" class="rounded-md px-3 py-2 text-sm font-medium text-slate-400">Create workspace</button>
+        </div>
+        <form id="authForm" class="space-y-4">
+          <div id="tenantFields" class="hidden space-y-4">
+            <label class="block text-sm text-slate-300">Workspace name<input id="tenantName" required maxlength="255" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+            <label class="block text-sm text-slate-300">Workspace slug<input id="tenantSlug" required maxlength="100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+          </div>
+          <label class="block text-sm text-slate-300">Email<input id="email" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+          <label id="loginTenantField" class="hidden block text-sm text-slate-300">Workspace slug<input id="loginTenantSlug" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+          <label class="block text-sm text-slate-300">Password<input id="password" type="password" required minlength="8" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+          <button id="authSubmit" class="w-full rounded-lg bg-white px-4 py-3 font-semibold text-slate-950 hover:bg-cyan-100">Sign in</button>
+        </form>
+      </article>
+      <aside class="flex flex-col justify-between rounded-2xl border border-cyan-900/60 bg-gradient-to-br from-cyan-950/70 to-slate-900 p-7">
+        <div>
+          <p class="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-300">Find the spend you can stop</p>
+          <h2 class="mb-4 text-3xl font-bold leading-tight">A clear path from cloud waste to verified savings.</h2>
+          <p class="text-slate-300">Run a representative scan of 35 AWS/Azure-style resources. The demo creates a private workspace and never requires an AI key.</p>
+        </div>
+        <div class="mt-8 rounded-xl border border-slate-700/80 bg-slate-950/60 p-5">
+          <p class="text-sm font-semibold text-white">Deterministic by design</p>
+          <p class="mt-2 text-sm leading-6 text-slate-400">Java rules calculate every recovery estimate. Optional Spring AI adds explanations only; without credentials, the structured FinOps advisor works locally.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section id="dashboard" class="hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div><p class="text-sm text-cyan-300">PORTFOLIO OVERVIEW</p><h1 class="mt-1 text-2xl font-bold">Cloud cost, made actionable</h1></div>
+        <div class="flex flex-wrap gap-2">
+          <button id="scan" class="rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300">Run Scan Now</button>
+          <button id="export" class="rounded-lg border border-slate-700 px-4 py-2.5 font-semibold text-slate-200 hover:bg-slate-800">Export CSV</button>
+        </div>
+      </div>
+
+      <div id="kpis" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <h2 class="mb-4 font-semibold">Open waste by rule</h2><div class="h-64"><canvas id="ruleChart" aria-label="Monthly waste by detection rule"></canvas></div>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <h2 class="mb-4 font-semibold">Open waste by environment</h2><div class="h-64"><canvas id="environmentChart" aria-label="Monthly waste by environment"></canvas></div>
+        </article>
+      </div>
+
+      <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+        <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div><h2 class="text-xl font-semibold">Waste findings</h2><p class="mt-1 text-sm text-slate-400">Review evidence, copy a suggested CLI command, then take action.</p></div>
+          <div class="flex flex-wrap gap-2">
+            <label class="sr-only" for="statusFilter">Filter by status</label>
+            <select id="statusFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"><option value="">All statuses</option><option>OPEN</option><option>RESOLVED</option><option>IGNORED</option></select>
+            <label class="sr-only" for="environmentFilter">Filter by environment</label>
+            <select id="environmentFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"><option value="">All environments</option><option value="PROD">PROD</option><option value="STAGING">STAGING</option><option value="DEV">DEV</option></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[900px] text-left text-sm">
+            <thead class="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-400"><tr><th class="py-3 pr-4">Finding</th><th class="px-3 py-3">Rule / environment</th><th class="px-3 py-3">Severity</th><th class="px-3 py-3 text-right">Monthly recovery</th><th class="px-3 py-3">Remediation command</th><th class="px-3 py-3">Status / actions</th></tr></thead>
+            <tbody id="findings"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-cyan-900/60 bg-gradient-to-r from-cyan-950/50 to-slate-900 p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div><p class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Advisor</p><h2 class="mt-1 text-xl font-semibold">AI Executive Briefing</h2><p class="mt-1 text-sm text-slate-400">Read-only analysis scoped to your active tenant.</p></div>
+          <button id="briefingButton" class="rounded-lg border border-cyan-700 px-4 py-2.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-900/60">Generate briefing</button>
+        </div>
+        <div id="briefing" class="mt-5 hidden rounded-xl border border-slate-700 bg-slate-950/70 p-5"></div>
+      </article>
     </section>
   </main>
+
   <script>
-    const tokenKey = "cloudtrim_token";
+    const tokenKey = "cloudtrim.accessToken";
+    let mode = "login";
+    let role = "";
+    let findings = [];
+    let ruleChart;
+    let environmentChart;
+    const money = value => new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 2}).format(Number(value || 0));
+    const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    function notice(message, isError = false) {
+      const box = document.getElementById("notice");
+      box.textContent = message;
+      box.className = `mb-5 rounded-lg border px-4 py-3 text-sm ${isError ? "border-rose-800 bg-rose-950/60 text-rose-200" : "border-emerald-800 bg-emerald-950/50 text-emerald-200"}`;
+    }
     async function api(path, options = {}) {
+      const headers = {...(options.headers || {})};
+      if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
       const token = localStorage.getItem(tokenKey);
-      const headers = Object.assign({"Content-Type":"application/json"}, options.headers || {});
-      if (token) headers.Authorization = "Bearer " + token;
-      const response = await fetch(path, Object.assign({}, options, {headers}));
-      if (!response.ok) throw new Error(await response.text());
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(path, {...options, headers});
+      if (!response.ok) {
+        let detail = `Request failed (${response.status})`;
+        try { const problem = await response.json(); detail = problem.detail || problem.title || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+      if (response.status === 204) return null;
       return response.json();
     }
-    async function demo() {
+    function setMode(nextMode) {
+      mode = nextMode;
+      const registering = mode === "register";
+      document.getElementById("tenantFields").classList.toggle("hidden", !registering);
+      document.getElementById("loginTenantField").classList.toggle("hidden", registering);
+      document.getElementById("tenantName").required = registering;
+      document.getElementById("tenantSlug").required = registering;
+      document.getElementById("authSubmit").textContent = registering ? "Create workspace" : "Sign in";
+      document.getElementById("loginTab").className = `rounded-md px-3 py-2 text-sm font-medium ${registering ? "text-slate-400" : "bg-slate-800"}`;
+      document.getElementById("registerTab").className = `rounded-md px-3 py-2 text-sm font-medium ${registering ? "bg-slate-800" : "text-slate-400"}`;
+    }
+    function showDashboard() {
+      document.getElementById("auth").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+      document.getElementById("logout").classList.remove("hidden");
+      document.getElementById("scan").classList.toggle("hidden", role !== "ADMIN");
+    }
+    function showAuth() {
+      document.getElementById("auth").classList.remove("hidden");
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("logout").classList.add("hidden");
+    }
+    function storeSession(auth) {
+      localStorage.setItem(tokenKey, auth.accessToken);
+      role = auth.role;
+      showDashboard();
+    }
+    async function authenticate(event) {
+      event.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const payload = mode === "register"
+        ? {tenantName: document.getElementById("tenantName").value.trim(), tenantSlug: document.getElementById("tenantSlug").value.trim(), email, password}
+        : {email, password, tenantSlug: document.getElementById("loginTenantSlug").value.trim() || null};
       try {
-        const reg = await api("/api/auth/register", {method:"POST", body:JSON.stringify({
-          tenantName:"Recruiter Live Demo", tenantSlug:"demo-"+Date.now(),
-          email:"demo-"+Date.now()+"@cloudtrim.local", password:"DemoPass123!"
-        })});
-        localStorage.setItem(tokenKey, reg.accessToken);
-        await api("/api/scan/demo", {method:"POST"});
-        await api("/api/dashboard");
-        await api("/api/digest/weekly");
+        const auth = await api(`/api/auth/${mode}`, {method: "POST", body: JSON.stringify(payload)});
+        storeSession(auth);
+        notice("Workspace authenticated. Loading tenant data...");
         await refresh();
-      } catch (error) { alert(error.message); }
+      } catch (error) { notice(error.message, true); }
+    }
+    async function launchDemo() {
+      const suffix = crypto.randomUUID();
+      try {
+        const auth = await api("/api/auth/register", {method: "POST", body: JSON.stringify({
+          tenantName: "CloudTrim Live Demo", tenantSlug: `demo-${suffix}`,
+          email: `demo-${suffix}@cloudtrim.local`, password: `Demo-${suffix.slice(0, 12)}!`
+        })});
+        storeSession(auth);
+        const result = await api("/api/scan/demo", {method: "POST"});
+        notice(`Live demo ready: scanned ${result.resourcesScanned} sample resources and generated tenant-scoped findings.`);
+        await refresh();
+      } catch (error) { notice(error.message, true); }
+    }
+    function renderKpis(summary) {
+      const cards = [
+        ["Monthly cloud spend", money(summary.totalMonthlyCloudSpendUsd), `INR ${Number(summary.totalMonthlyCloudSpendInr || 0).toLocaleString("en-IN")}`],
+        ["Detected monthly waste", money(summary.detectedMonthlyWasteUsd), `INR ${Number(summary.detectedMonthlyWasteInr || 0).toLocaleString("en-IN")}`],
+        ["Savings opportunity", `${Number(summary.savingsPercent || 0).toFixed(2)}%`, "of tracked monthly spend"],
+        ["Realized savings", money(summary.realizedSavingsUsd), `INR ${Number(summary.realizedSavingsInr || 0).toLocaleString("en-IN")}`]
+      ];
+      document.getElementById("kpis").innerHTML = cards.map(([label, value, sub]) => `
+        <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <p class="text-sm text-slate-400">${safe(label)}</p><p class="mt-3 text-2xl font-bold tracking-tight">${safe(value)}</p>
+          <p class="mt-2 text-xs text-slate-500">${safe(sub)}</p>
+        </article>`).join("");
+    }
+    function chartOptions() {
+      return {responsive: true, maintainAspectRatio: false, plugins: {legend: {labels: {color: "#cbd5e1"}}},
+        scales: {x: {ticks: {color: "#94a3b8"}, grid: {color: "#1e293b"}}, y: {ticks: {color: "#94a3b8"}, grid: {color: "#1e293b"}}}};
+    }
+    function renderCharts() {
+      const open = findings.filter(item => item.status === "OPEN");
+      const rules = {};
+      const environments = {};
+      for (const item of open) {
+        rules[item.ruleCode] = (rules[item.ruleCode] || 0) + Number(item.monthlyWasteUsd || 0);
+        const env = (item.environment || "UNKNOWN").toUpperCase();
+        environments[env] = (environments[env] || 0) + Number(item.monthlyWasteUsd || 0);
+      }
+      if (ruleChart) ruleChart.destroy();
+      if (environmentChart) environmentChart.destroy();
+      ruleChart = new Chart(document.getElementById("ruleChart"), {
+        type: "bar", data: {labels: Object.keys(rules), datasets: [{label: "Monthly waste (USD)", data: Object.values(rules), backgroundColor: "#22d3ee", borderRadius: 6}]},
+        options: {...chartOptions(), indexAxis: "y"}
+      });
+      environmentChart = new Chart(document.getElementById("environmentChart"), {
+        type: "doughnut", data: {labels: Object.keys(environments), datasets: [{data: Object.values(environments), backgroundColor: ["#22d3ee", "#818cf8", "#34d399", "#fbbf24"], borderColor: "#0f172a"}]},
+        options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: "bottom", labels: {color: "#cbd5e1"}}}}
+      });
+    }
+    function renderFindings() {
+      const status = document.getElementById("statusFilter").value;
+      const environment = document.getElementById("environmentFilter").value;
+      const filtered = findings.filter(item => (!status || item.status === status)
+        && (!environment || (item.environment || "").toUpperCase() === environment));
+      const canManage = role === "ADMIN";
+      document.getElementById("findings").innerHTML = filtered.length ? filtered.map(item => `
+        <tr class="border-b border-slate-800/80 align-top">
+          <td class="py-4 pr-4"><p class="font-medium text-slate-100">${safe(item.title)}</p><p class="mt-1 max-w-xs text-xs leading-5 text-slate-400">${safe(item.description)}</p></td>
+          <td class="px-3 py-4"><span class="font-medium">${safe(item.ruleCode)}</span><span class="mt-1 block text-xs text-slate-400">${safe((item.environment || "UNKNOWN").toUpperCase())}</span></td>
+          <td class="px-3 py-4"><span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs">${safe(item.severity)}</span></td>
+          <td class="px-3 py-4 text-right font-medium">${money(item.monthlyWasteUsd)}<span class="mt-1 block text-xs text-slate-500">INR ${Number(item.monthlyWasteInr || 0).toLocaleString("en-IN")}/mo</span></td>
+          <td class="px-3 py-4"><div class="flex max-w-sm items-start gap-2"><code class="break-all rounded bg-slate-950 p-2 text-xs text-cyan-100">${safe(item.remediationCommand || "No command available")}</code>${item.remediationCommand ? `<button class="copy-command shrink-0 rounded border border-slate-700 px-2 py-1 text-xs hover:bg-slate-800" data-command="${safe(item.remediationCommand)}">Copy</button>` : ""}</div></td>
+          <td class="px-3 py-4"><span class="text-xs ${item.status === "OPEN" ? "text-amber-300" : "text-slate-400"}">${safe(item.status)}</span>
+            <div class="mt-2 flex flex-wrap gap-2">${canManage && item.status === "OPEN" ? `<button class="finding-action rounded bg-emerald-900/70 px-2 py-1 text-xs text-emerald-200 hover:bg-emerald-800" data-action="resolve" data-id="${safe(item.id)}">Resolve</button><button class="finding-action rounded bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700" data-action="ignore" data-id="${safe(item.id)}">Ignore</button>` : ""}<button class="guide-finding rounded border border-cyan-900 px-2 py-1 text-xs text-cyan-200 hover:bg-cyan-950" data-id="${safe(item.id)}">AI guide</button></div>
+          </td>
+        </tr>`).join("") : `<tr><td colspan="6" class="py-10 text-center text-slate-400">No findings match these filters. Run a scan to refresh inventory.</td></tr>`;
     }
     async function refresh() {
-      try {
-        const summary = await api("/api/dashboard");
-        document.getElementById("kpis").innerHTML = [
-          ["Monthly spend", "$"+summary.totalMonthlyCloudSpendUsd],
-          ["Detected waste", "$"+summary.detectedMonthlyWasteUsd],
-          ["Savings potential", summary.savingsPercent+"%"],
-          ["Realized savings", "$"+summary.realizedSavingsUsd]
-        ].map(x=>`<article class="bg-slate-900 border border-slate-800 rounded-xl p-5"><p class="text-slate-400">${x[0]}</p><p class="text-2xl font-bold mt-2">${x[1]}</p></article>`).join("");
-        const findings = await api("/api/findings");
-        document.getElementById("findings").innerHTML = findings.length ? findings.map(f=>`
-          <tr class="border-t border-slate-800"><td class="py-3">${f.title||f.ruleCode}</td><td class="text-center">${f.severity}</td><td class="text-center">${f.status}</td><td class="text-right">$${f.monthlyWasteUsd}</td></tr>`).join("") : `<tr><td colspan="4" class="text-slate-400 py-6 text-center">No findings yet. Launch the demo to scan inventory.</td></tr>`;
-      } catch (_) {}
+      const [summary, loadedFindings] = await Promise.all([api("/api/dashboard"), api("/api/findings")]);
+      findings = loadedFindings;
+      renderKpis(summary);
+      renderCharts();
+      renderFindings();
     }
-    document.getElementById("demo").addEventListener("click", demo);
-    refresh();
+    async function runScan() {
+      try {
+        const result = await api("/api/scan/demo", {method: "POST"});
+        notice(`Scan complete: ${result.resourcesScanned} resources checked.`);
+        await refresh();
+      } catch (error) { notice(error.message, true); }
+    }
+    async function showBriefing() {
+      const button = document.getElementById("briefingButton");
+      const panel = document.getElementById("briefing");
+      button.disabled = true;
+      button.textContent = "Preparing...";
+      try {
+        const result = await api("/api/ai/executive-briefing", {method: "POST"});
+        panel.classList.remove("hidden");
+        const isAi = result.mode === "SPRING_AI";
+        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "DETERMINISTIC FALLBACK"}</span></div>
+          <p class="mb-3 text-sm text-slate-300">Estimated recovery: <strong>${money(result.estimatedMonthlyRecoveryUsd)}/month</strong> · <strong>${money(result.estimatedAnnualRecoveryUsd)}/year</strong></p>
+          <h4 class="mb-2 text-sm font-semibold text-slate-200">Priority actions</h4><ul class="mb-4 list-disc space-y-1 pl-5 text-sm text-slate-300">${(result.priorityActions || []).map(action => `<li>${safe(action)}</li>`).join("")}</ul>
+          <h4 class="mb-2 text-sm font-semibold text-slate-200">Risk-aware remediation plan</h4><pre class="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">${safe(result.remediationPlan)}</pre>`;
+      } catch (error) {
+        panel.classList.remove("hidden");
+        panel.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Generate briefing";
+      }
+    }
+    async function showFindingGuide(id, button) {
+      button.disabled = true;
+      const panel = document.getElementById("briefing");
+      try {
+        const result = await api(`/api/ai/findings/${encodeURIComponent(id)}/remediation-guide`, {method: "POST"});
+        panel.classList.remove("hidden");
+        const isAi = result.mode === "SPRING_AI";
+        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "DETERMINISTIC FALLBACK"}</span></div>
+          <p class="mb-3 text-sm text-slate-300">Finding recovery: <strong>${money(result.estimatedMonthlyRecoveryUsd)}/month</strong> · <strong>${money(result.estimatedAnnualRecoveryUsd)}/year</strong></p>
+          <pre class="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">${safe(result.remediationPlan)}</pre>`;
+        panel.scrollIntoView({behavior: "smooth", block: "nearest"});
+      } catch (error) { notice(error.message, true); }
+      finally { button.disabled = false; }
+    }
+    async function exportCsv() {
+      try {
+        const response = await fetch("/api/export/findings.csv", {headers: {Authorization: `Bearer ${localStorage.getItem(tokenKey)}`}});
+        if (!response.ok) throw new Error(`CSV export failed (${response.status})`);
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url; link.download = "cloudtrim-findings.csv"; link.click();
+        URL.revokeObjectURL(url);
+      } catch (error) { notice(error.message, true); }
+    }
+    document.getElementById("loginTab").addEventListener("click", () => setMode("login"));
+    document.getElementById("registerTab").addEventListener("click", () => setMode("register"));
+    document.getElementById("authForm").addEventListener("submit", authenticate);
+    document.getElementById("demo").addEventListener("click", launchDemo);
+    document.getElementById("logout").addEventListener("click", () => { localStorage.removeItem(tokenKey); role = ""; showAuth(); });
+    document.getElementById("scan").addEventListener("click", runScan);
+    document.getElementById("export").addEventListener("click", exportCsv);
+    document.getElementById("briefingButton").addEventListener("click", showBriefing);
+    document.getElementById("statusFilter").addEventListener("change", renderFindings);
+    document.getElementById("environmentFilter").addEventListener("change", renderFindings);
+    document.getElementById("findings").addEventListener("click", async event => {
+      const copy = event.target.closest(".copy-command");
+      if (copy) {
+        try { await navigator.clipboard.writeText(copy.dataset.command); notice("Remediation command copied."); }
+        catch (_) { notice("Clipboard access was denied by the browser.", true); }
+        return;
+      }
+      const action = event.target.closest(".finding-action");
+      if (action) {
+        try { await api(`/api/findings/${encodeURIComponent(action.dataset.id)}/${action.dataset.action}`, {method: "POST"}); await refresh(); notice(`Finding ${action.dataset.action}d.`); }
+        catch (error) { notice(error.message, true); }
+        return;
+      }
+      const guide = event.target.closest(".guide-finding");
+      if (guide) await showFindingGuide(guide.dataset.id, guide);
+    });
+    async function restoreSession() {
+      if (!localStorage.getItem(tokenKey)) return;
+      try {
+        const tokenParts = localStorage.getItem(tokenKey).split(".");
+        role = JSON.parse(atob(tokenParts[1].replace(/-/g, "+").replace(/_/g, "/"))).role || "";
+        showDashboard();
+        await refresh();
+      } catch (_) {
+        localStorage.removeItem(tokenKey);
+        role = "";
+        showAuth();
+      }
+    }
+    restoreSession();
   </script>
 </body>
 </html>

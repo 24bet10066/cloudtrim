@@ -19,7 +19,9 @@ public class UnusedPublicIpRule implements WasteRule {
             return Optional.of(new WasteFindingCandidate(
                     "Unused public IPv4 address: " + resource.getName(),
                     "Allocated static public IPv4 address is not attached to a resource.",
-                    "LOW", resource.getMonthlyCostUsd()));
+                    "LOW", resource.getMonthlyCostUsd(),
+                    "aws ec2 release-address --allocation-id " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run"));
         }
         return Optional.empty();
     }

@@ -25,7 +25,10 @@ public class OversizedNonProdDatabaseRule implements WasteRule {
             return Optional.of(new WasteFindingCandidate(
                     "Oversized non-production database: " + resource.getName(),
                     "High-tier staging or development database is running continuously.",
-                    "MEDIUM", resource.getMonthlyCostUsd().multiply(java.math.BigDecimal.valueOf(0.55))));
+                    "MEDIUM", resource.getMonthlyCostUsd().multiply(java.math.BigDecimal.valueOf(0.55)),
+                    "aws rds modify-db-instance --db-instance-identifier "
+                            + resource.getProviderResourceId()
+                            + " --db-instance-class db.t4g.medium --no-apply-immediately"));
         }
         return Optional.empty();
     }

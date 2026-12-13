@@ -17,7 +17,7 @@ public class ScanController {
     }
 
     @PostMapping("/demo")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> runDemo() {
         int count = accountService.runDemoScan();
         return Map.of("mode", "DEMO", "resourcesScanned", count);

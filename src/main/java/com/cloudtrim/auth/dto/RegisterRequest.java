@@ -8,5 +8,5 @@ public record RegisterRequest(
         @NotBlank @Size(max = 255) String tenantName,
         @NotBlank @Size(max = 100) String tenantSlug,
         @Email @NotBlank String email,
-        @Size(min = 8, max = 100) String password
+        @NotBlank @Size(min = 8, max = 100) String password
 ) {}

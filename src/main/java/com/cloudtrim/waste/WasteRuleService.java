@@ -50,7 +50,8 @@ public class WasteRuleService {
                         tenantId, resource.getId(), rule.code(), WasteFinding.Status.OPEN)) {
                     WasteFindingCandidate value = candidate.get();
                     findingRepository.save(new WasteFinding(tenant, account, resource, rule.code(),
-                            value.title(), value.description(), value.severity(), value.monthlyWasteUsd()));
+                            value.title(), value.description(), value.severity(), value.monthlyWasteUsd(),
+                            value.remediationCommand()));
                     added++;
                 }
             }
@@ -59,6 +60,7 @@ public class WasteRuleService {
     }
 
     private CloudAccount resourceAccount(CloudResource resource, UUID tenantId) {
-        return resource.getCloudAccount();
+        return accountRepository.findByIdAndTenantId(resource.getCloudAccount().getId(), tenantId)
+                .orElseThrow(() -> new IllegalStateException("Cloud resource account is outside the active tenant"));
     }
 }

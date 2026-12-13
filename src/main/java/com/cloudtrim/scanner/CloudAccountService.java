@@ -6,7 +6,6 @@ import com.cloudtrim.cloud.CloudResource;
 import com.cloudtrim.cloud.CloudResourceRepository;
 import com.cloudtrim.common.TenantContext;
 import com.cloudtrim.tenant.TenantRepository;
-import com.cloudtrim.common.TenantContext;
 import com.cloudtrim.waste.WasteRuleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,13 +40,19 @@ public class CloudAccountService {
                 .findFirst()
                 .orElseGet(() -> accountRepository.save(
                         new CloudAccount(UUID.randomUUID(), tenant, "DEMO", "demo-account", "Live Demo Account")));
-        resourceRepository.deleteByTenantIdAndCloudAccountId(tenantId, account.getId());
         int count = 0;
         for (ScannedResource scanned : demoScanner.scan()) {
-            resourceRepository.save(new CloudResource(UUID.randomUUID(), tenant, account,
-                    scanned.providerResourceId(), scanned.resourceType(), scanned.name(),
-                    scanned.region(), scanned.environment(), scanned.status(),
-                    scanned.monthlyCostUsd(), scanned.metadata()));
+            CloudResource resource = resourceRepository
+                    .findByTenantIdAndCloudAccountIdAndProviderResourceId(
+                            tenantId, account.getId(), scanned.providerResourceId())
+                    .orElseGet(() -> new CloudResource(UUID.randomUUID(), tenant, account,
+                            scanned.providerResourceId(), scanned.resourceType(), scanned.name(),
+                            scanned.region(), scanned.environment(), scanned.status(),
+                            scanned.monthlyCostUsd(), scanned.metadata()));
+            resource.refresh(scanned.resourceType(), scanned.name(), scanned.region(),
+                    scanned.environment(), scanned.status(), scanned.monthlyCostUsd(),
+                    scanned.metadata());
+            resourceRepository.save(resource);
             count++;
         }
         account.markScanned();
