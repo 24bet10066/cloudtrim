@@ -61,6 +61,8 @@
         <div><p class="text-sm text-cyan-300">PORTFOLIO OVERVIEW</p><h1 class="mt-1 text-2xl font-bold">Cloud cost, made actionable</h1></div>
         <div class="flex flex-wrap gap-2">
           <button id="scan" class="rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300">Run Scan Now</button>
+          <button id="importCsvButton" class="rounded-lg border border-cyan-700 px-4 py-2.5 font-semibold text-cyan-100 hover:bg-cyan-950">Import Cloud CSV</button>
+          <input id="csvFile" type="file" accept=".csv,text/csv" class="sr-only">
           <button id="export" class="rounded-lg border border-slate-700 px-4 py-2.5 font-semibold text-slate-200 hover:bg-slate-800">Export CSV</button>
         </div>
       </div>
@@ -120,7 +122,9 @@
     }
     async function api(path, options = {}) {
       const headers = {...(options.headers || {})};
-      if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
       const token = localStorage.getItem(tokenKey);
       if (token) headers.Authorization = `Bearer ${token}`;
       const response = await fetch(path, {...options, headers});
@@ -148,6 +152,7 @@
       document.getElementById("dashboard").classList.remove("hidden");
       document.getElementById("logout").classList.remove("hidden");
       document.getElementById("scan").classList.toggle("hidden", role !== "ADMIN");
+      document.getElementById("importCsvButton").classList.toggle("hidden", role !== "ADMIN");
     }
     function showAuth() {
       document.getElementById("auth").classList.remove("hidden");
@@ -255,6 +260,19 @@
         await refresh();
       } catch (error) { notice(error.message, true); }
     }
+    async function importCsv(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      const form = new FormData();
+      form.append("file", file);
+      try {
+        const result = await api("/api/scans/import-csv", {method: "POST", body: form});
+        await refresh();
+        notice(`Imported ${result.resourcesImported} resources; added ${result.findingsAdded} new findings.`);
+        await showBriefing();
+      } catch (error) { notice(error.message, true); }
+    }
     async function showBriefing() {
       const button = document.getElementById("briefingButton");
       const panel = document.getElementById("briefing");
@@ -306,6 +324,8 @@
     document.getElementById("demo").addEventListener("click", launchDemo);
     document.getElementById("logout").addEventListener("click", () => { localStorage.removeItem(tokenKey); role = ""; showAuth(); });
     document.getElementById("scan").addEventListener("click", runScan);
+    document.getElementById("importCsvButton").addEventListener("click", () => document.getElementById("csvFile").click());
+    document.getElementById("csvFile").addEventListener("change", importCsv);
     document.getElementById("export").addEventListener("click", exportCsv);
     document.getElementById("briefingButton").addEventListener("click", showBriefing);
     document.getElementById("statusFilter").addEventListener("change", renderFindings);

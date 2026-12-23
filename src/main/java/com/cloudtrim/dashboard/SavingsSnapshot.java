@@ -30,4 +30,15 @@ public class SavingsSnapshot {
         this.totalMonthlySpendUsd = totalMonthlySpendUsd; this.detectedMonthlyWasteUsd = detectedMonthlyWasteUsd;
         this.realizedSavingsUsd = realizedSavingsUsd; this.potentialSavingsUsd = potentialSavingsUsd;
     }
+
+    public void refresh(BigDecimal totalMonthlySpendUsd, BigDecimal detectedMonthlyWasteUsd,
+                        BigDecimal realizedSavingsUsd, BigDecimal potentialSavingsUsd) {
+        this.totalMonthlySpendUsd = totalMonthlySpendUsd;
+        this.detectedMonthlyWasteUsd = detectedMonthlyWasteUsd;
+        this.realizedSavingsUsd = realizedSavingsUsd;
+        this.potentialSavingsUsd = potentialSavingsUsd;
+    }
+
+    public BigDecimal getTotalMonthlySpendUsd() { return totalMonthlySpendUsd; }
+    public BigDecimal getDetectedMonthlyWasteUsd() { return detectedMonthlyWasteUsd; }
 }

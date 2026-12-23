@@ -16,12 +16,15 @@ public class UnusedPublicIpRule implements WasteRule {
     public Optional<WasteFindingCandidate> evaluate(CloudAccount account, CloudResource resource) {
         if ("PUBLIC_IP".equals(resource.getResourceType())
                 && "ALLOCATED_IDLE".equalsIgnoreCase(resource.getStatus())) {
+            String command = usesAzureCli(account)
+                    ? "az network public-ip delete --ids " + resource.getProviderResourceId()
+                    : "aws ec2 release-address --allocation-id " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run";
             return Optional.of(new WasteFindingCandidate(
                     "Unused public IPv4 address: " + resource.getName(),
                     "Allocated static public IPv4 address is not attached to a resource.",
                     "LOW", resource.getMonthlyCostUsd(),
-                    "aws ec2 release-address --allocation-id " + resource.getProviderResourceId()
-                            + " --region " + resource.getRegion() + " --dry-run"));
+                    command));
         }
         return Optional.empty();
     }

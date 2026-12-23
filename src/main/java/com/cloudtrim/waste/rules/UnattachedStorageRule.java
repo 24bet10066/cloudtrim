@@ -16,12 +16,15 @@ public class UnattachedStorageRule implements WasteRule {
     public Optional<WasteFindingCandidate> evaluate(CloudAccount account, CloudResource resource) {
         if ("STORAGE_VOLUME".equals(resource.getResourceType())
                 && "UNATTACHED".equalsIgnoreCase(resource.getStatus())) {
+            String command = usesAzureCli(account)
+                    ? "az disk delete --ids " + resource.getProviderResourceId() + " --yes"
+                    : "aws ec2 delete-volume --volume-id " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run";
             return Optional.of(new WasteFindingCandidate(
                     "Unattached storage volume: " + resource.getName(),
                     "Provisioned storage volume is not attached to an active VM.",
                     "MEDIUM", resource.getMonthlyCostUsd(),
-                    "aws ec2 delete-volume --volume-id " + resource.getProviderResourceId()
-                            + " --region " + resource.getRegion() + " --dry-run"));
+                    command));
         }
         return Optional.empty();
     }

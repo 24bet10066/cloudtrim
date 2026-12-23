@@ -7,9 +7,11 @@ import com.cloudtrim.waste.WasteFinding;
 import com.cloudtrim.waste.WasteFindingRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,5 +55,20 @@ public class DashboardService {
                 "realizedSavingsUsd", realized,
                 "realizedSavingsInr", realized.multiply(usdInr).setScale(2, RoundingMode.HALF_UP),
                 "usdInrRate", usdInr);
+    }
+
+    @Transactional
+    public void captureSnapshot() {
+        UUID tenantId = TenantContext.getRequired();
+        var tenant = tenantRepository.findById(tenantId).orElseThrow();
+        Map<String, Object> dashboard = summary();
+        BigDecimal spend = (BigDecimal) dashboard.get("totalMonthlyCloudSpendUsd");
+        BigDecimal waste = (BigDecimal) dashboard.get("detectedMonthlyWasteUsd");
+        BigDecimal realized = (BigDecimal) dashboard.get("realizedSavingsUsd");
+        LocalDate today = LocalDate.now();
+        SavingsSnapshot snapshot = snapshotRepository.findByTenantIdAndSnapshotDate(tenantId, today)
+                .orElseGet(() -> new SavingsSnapshot(tenant, today, spend, waste, realized, waste));
+        snapshot.refresh(spend, waste, realized, waste);
+        snapshotRepository.save(snapshot);
     }
 }

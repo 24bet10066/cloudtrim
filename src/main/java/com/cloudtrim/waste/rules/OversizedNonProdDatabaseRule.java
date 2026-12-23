@@ -22,13 +22,16 @@ public class OversizedNonProdDatabaseRule implements WasteRule {
         if ("DATABASE".equals(resource.getResourceType()) && nonProd
                 && "high".equalsIgnoreCase(String.valueOf(tier))
                 && Boolean.TRUE.equals(running24x7)) {
+            String command = usesAzureCli(account)
+                    ? "az sql db update --ids " + resource.getProviderResourceId() + " --service-objective S0"
+                    : "aws rds modify-db-instance --db-instance-identifier "
+                            + resource.getProviderResourceId()
+                            + " --db-instance-class db.t4g.medium --no-apply-immediately";
             return Optional.of(new WasteFindingCandidate(
                     "Oversized non-production database: " + resource.getName(),
                     "High-tier staging or development database is running continuously.",
                     "MEDIUM", resource.getMonthlyCostUsd().multiply(java.math.BigDecimal.valueOf(0.55)),
-                    "aws rds modify-db-instance --db-instance-identifier "
-                            + resource.getProviderResourceId()
-                            + " --db-instance-class db.t4g.medium --no-apply-immediately"));
+                    command));
         }
         return Optional.empty();
     }

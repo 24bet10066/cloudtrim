@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,5 +50,20 @@ class WasteRulesTest {
                 BigDecimal.valueOf(450), Map.of("tier", "high", "running24x7", true))).isPresent());
         assertTrue(rule.evaluate(null, resource("DATABASE", "RUNNING", "prod",
                 BigDecimal.valueOf(450), Map.of("tier", "high", "running24x7", true))).isEmpty());
+    }
+
+    @Test void azureFindingsUseAzureCliCommands() {
+        CloudAccount azure = new CloudAccount(UUID.randomUUID(), null, "AZURE", "subscription", "Azure");
+        assertTrue(new IdleVmRule().evaluate(azure, resource("VM", "RUNNING", "dev",
+                BigDecimal.valueOf(100), Map.of("averageCpuPercent", 2, "runningDays", 8)))
+                .orElseThrow().remediationCommand().startsWith("az vm deallocate"));
+        assertTrue(new UnattachedStorageRule().evaluate(azure, resource("STORAGE_VOLUME", "UNATTACHED", "dev",
+                BigDecimal.TEN, Map.of())).orElseThrow().remediationCommand().startsWith("az disk delete"));
+        assertTrue(new UnusedPublicIpRule().evaluate(azure, resource("PUBLIC_IP", "ALLOCATED_IDLE", "dev",
+                BigDecimal.TEN, Map.of())).orElseThrow().remediationCommand()
+                .startsWith("az network public-ip delete"));
+        assertTrue(new OversizedNonProdDatabaseRule().evaluate(azure, resource("DATABASE", "RUNNING", "dev",
+                BigDecimal.valueOf(100), Map.of("tier", "high", "running24x7", true)))
+                .orElseThrow().remediationCommand().startsWith("az sql db update"));
     }
 }

@@ -26,6 +26,9 @@ flowchart LR
 
 The application is a single modular Spring Boot monolith. The built-in Live Demo registers an isolated workspace,
 scans 35 representative resources, and deterministically finds 14 sample waste opportunities.
+`ReadOnlyCloudScanner` is the pluggable Strategy adapter seam for future read-only AWS/Azure SDK inventory integrations.
+
+The project uses Spring Boot **4.2.0** and Spring AI **2.1.0**.
 
 ## Multi-tenant security
 
@@ -58,6 +61,7 @@ Useful endpoints:
 - `GET /api/dashboard`
 - `GET /api/findings`
 - `POST /api/scan/demo` (ADMIN)
+- `POST /api/scans/import-csv` (ADMIN, multipart field `file`)
 - `POST /api/ai/executive-briefing`
 - `POST /api/ai/findings/{id}/remediation-guide`
 - `GET /api/export/findings.csv`
@@ -82,27 +86,51 @@ The `prod` profile reads configuration from environment variables:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | JDBC URL for PostgreSQL, for example `jdbc:postgresql://db-host:5432/cloudtrim` |
-| `DATABASE_USERNAME` | Deployment-specific | Database user |
-| `DATABASE_PASSWORD` | Deployment-specific | Database password |
+| `SPRING_DATASOURCE_URL` | Yes | JDBC URL for PostgreSQL; use `?sslmode=require` for Neon |
+| `SPRING_DATASOURCE_USERNAME` | Yes | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Yes | Database password |
 | `JWT_SECRET` | Yes | Signing key of at least 256 bits; keep it secret and rotate deliberately |
 | `PORT` | No | HTTP port (default `8080`) |
+| `JWT_EXPIRATION_MINUTES` | No | Access-token lifetime in minutes (default `60`) |
 | `USD_INR` | No | Deterministic display conversion rate (default `83.00`) |
 | `OPENAI_API_KEY` | No | Enables live Spring AI; leave unset for the deterministic advisor |
 | `OPENAI_BASE_URL` | No | OpenAI-compatible API base URL |
 | `OPENAI_MODEL` | No | Chat model name (default `gpt-4o-mini`) |
 
-Example:
+The environment template is [.env.example](./.env.example). `CORS_ALLOWED_ORIGINS` is not needed for the same-origin dashboard.
+
+### Live CSV inventory import
+
+Sign in as an `ADMIN`, choose **Import Cloud CSV**, and select an AWS or Azure inventory export. The upload is validated,
+scoped to the authenticated tenant, upserted into its provider-specific CSV import account, evaluated by the same four
+deterministic waste rules, and recorded in that day's savings snapshot. The dashboard refreshes its spend KPIs, findings,
+charts, remediation suggestions, and AI briefing after import. A CSV must contain one provider and these headers:
+
+```text
+provider,resource_type,external_id,name,region,environment,status,monthly_cost_usd
+```
+
+Accepted resource types are `VM`, `STORAGE_VOLUME`, `PUBLIC_IP`, and `DATABASE`. Optional metadata columns are
+`average_cpu_percent`, `running_days`, `size_gb`, `tier`, `running24x7`, and `attachment_status`.
+Sample files: [AWS startup export](./samples/aws-startup-export.csv) and [Azure non-production export](./samples/azure-nonprod-export.csv).
+Remediation commands are suggestions only and are never run by CloudTrim; review them before execution.
+
+### Deploy with Render and Neon
+
+1. Create a Neon PostgreSQL database and copy its connection hostname, database, username, and password. Configure its JDBC URL as `jdbc:postgresql://<host>/<database>?sslmode=require`.
+2. In Render, create a **Web Service** from this repository and choose **Docker** as the runtime.
+3. Add `SPRING_PROFILES_ACTIVE=prod`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and a strong `JWT_SECRET` as Render environment variables. Add `OPENAI_API_KEY` only if live AI explanations are wanted.
+4. Render supplies `PORT`; CloudTrim binds to it. Use `/api/health` as the Render health-check path. Database migrations run automatically through Flyway.
+
+For local Docker Compose, copy `.env.example` to `.env` and set your values. Example production container invocation:
 
 ```bash
-export DATABASE_URL='jdbc:postgresql://db-host:5432/cloudtrim'
-export DATABASE_USERNAME='cloudtrim'
-export DATABASE_PASSWORD='replace-with-a-secret'
 export JWT_SECRET='replace-with-a-random-secret-at-least-32-bytes-long'
 docker run --rm -p 8080:8080 \
   -e SPRING_PROFILES_ACTIVE=prod \
-  -e DATABASE_URL -e DATABASE_USERNAME -e DATABASE_PASSWORD -e JWT_SECRET \
-  -e PORT=8080 -e USD_INR=83.00 \
+  -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host/cloudtrim?sslmode=require' \
+  -e SPRING_DATASOURCE_USERNAME -e SPRING_DATASOURCE_PASSWORD -e JWT_SECRET \
+  -e PORT=8080 \
   cloudtrim:local
 ```
 

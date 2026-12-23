@@ -1,4 +1,24 @@
+# Maven
 target/
+
+# Java
+*.class
+*.jar
+*.war
+hs_err_pid*
+
+# IDEs
 .idea/
+.vscode/
 *.iml
-.env
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Local environment files
+.env*
+!.env.example

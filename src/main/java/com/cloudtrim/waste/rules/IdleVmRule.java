@@ -21,12 +21,15 @@ public class IdleVmRule implements WasteRule {
         Object days = resource.getMetadata().get("runningDays");
         if (cpu instanceof Number cpuValue && days instanceof Number dayValue
                 && cpuValue.doubleValue() < 5 && dayValue.intValue() >= 7) {
+            String command = usesAzureCli(account)
+                    ? "az vm deallocate --ids " + resource.getProviderResourceId()
+                    : "aws ec2 stop-instances --instance-ids " + resource.getProviderResourceId()
+                            + " --region " + resource.getRegion() + " --dry-run";
             return Optional.of(new WasteFindingCandidate(
                     "Idle virtual machine: " + resource.getName(),
                     "VM has average CPU below 5% for at least 7 days.",
                     "HIGH", resource.getMonthlyCostUsd(),
-                    "aws ec2 stop-instances --instance-ids " + resource.getProviderResourceId()
-                            + " --region " + resource.getRegion() + " --dry-run"));
+                    command));
         }
         return Optional.empty();
     }

@@ -34,6 +34,7 @@ public class CloudAccount {
     public UUID getId() { return id; }
     public Tenant getTenant() { return tenant; }
     public String getProvider() { return provider; }
+    public String getExternalAccountId() { return externalAccountId; }
     public String getDisplayName() { return displayName; }
     public void markScanned() { lastScanAt = Instant.now(); updatedAt = Instant.now(); }
 }

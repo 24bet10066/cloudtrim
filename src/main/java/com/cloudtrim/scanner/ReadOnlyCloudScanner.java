@@ -4,6 +4,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+/**
+ * Strategy adapter seam for future read-only AWS/Azure SDK inventory integrations.
+ */
 @Component
 public class ReadOnlyCloudScanner implements CloudScanner {
     @Override

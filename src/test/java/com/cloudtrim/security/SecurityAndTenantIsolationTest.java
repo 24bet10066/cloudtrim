@@ -10,6 +10,7 @@ import com.cloudtrim.dashboard.DashboardController;
 import com.cloudtrim.dashboard.DashboardService;
 import com.cloudtrim.dashboard.SavingsSnapshotRepository;
 import com.cloudtrim.scanner.CloudAccountService;
+import com.cloudtrim.scanner.CsvInventoryParser;
 import com.cloudtrim.scanner.ScanController;
 import com.cloudtrim.ai.AiAdvisorController;
 import com.cloudtrim.ai.FinOpsAiAdvisorService;
@@ -57,6 +58,7 @@ class SecurityAndTenantIsolationTest {
     @MockitoBean private DashboardService dashboardService;
     @MockitoBean private WasteFindingRepository findingRepository;
     @MockitoBean private CloudAccountService cloudAccountService;
+    @MockitoBean private CsvInventoryParser csvInventoryParser;
     @MockitoBean private FinOpsAiAdvisorService advisorService;
 
     @AfterEach
