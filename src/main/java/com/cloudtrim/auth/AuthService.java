@@ -47,6 +47,7 @@ public class AuthService {
         return new AuthResponse(jwtService.generateToken(user), tenant.getId(), tenant.getSlug(), "ADMIN");
     }
 
+    @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
         User user;
