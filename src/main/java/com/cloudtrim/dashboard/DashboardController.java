@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -53,6 +54,7 @@ public class DashboardController {
 
     @PostMapping("/findings/{id}/resolve")
     @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
     public FindingResponse resolve(@PathVariable UUID id) {
         UUID tenantId = TenantContext.getRequired();
         WasteFinding finding = findingRepository.findByIdAndTenantId(id, tenantId)
@@ -64,6 +66,7 @@ public class DashboardController {
 
     @PostMapping("/findings/{id}/ignore")
     @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
     public FindingResponse ignore(@PathVariable UUID id) {
         UUID tenantId = TenantContext.getRequired();
         WasteFinding finding = findingRepository.findByIdAndTenantId(id, tenantId)
