@@ -1,5 +1,9 @@
 # CloudTrim
 
+[Try the browser demo](https://24bet10066.github.io/cloudtrim/)
+
+Review a sample inventory or import a CSV locally. The demo runs four cost rules in your browser. Run the Spring Boot app below for workspace accounts, saved history and AI briefings.
+
 CloudTrim turns cloud inventory into clear, tenant-scoped FinOps actions and measurable savings.
 Java rules keep every waste finding and recovery estimate deterministic; optional AI only explains what to do next.
 
