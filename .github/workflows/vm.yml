@@ -1,0 +1,32 @@
+name: ARM64 deployment check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, deploy/arm64]
+    paths: ['src/**', 'pom.xml', 'Dockerfile', '.dockerignore', 'compose.vm.yml', 'Caddyfile', 'scripts/verify-vm.py', 'samples/**', '.github/workflows/vm.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: ctcheck
+      PUBLIC_HOST: ':80'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start the app, database and reverse proxy
+        run: |
+          umask 077
+          printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 32)" > .env
+          docker compose -f compose.vm.yml --profile public up -d --build --wait --wait-timeout 180
+      - name: Verify user workflow and persistence
+        run: python3 -u scripts/verify-vm.py
+      - name: Show startup errors
+        if: failure()
+        run: docker compose -f compose.vm.yml --profile public logs --tail 80 app gateway
+      - name: Remove temporary CI resources
+        if: always()
+        run: docker compose -f compose.vm.yml --profile public down -v
