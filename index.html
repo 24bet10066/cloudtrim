@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>CloudTrim · Cloud cost review</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="engine.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<strong class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><path d="M7 25h16a7 7 0 0 0 1-14A10 10 0 0 0 5 15a5 5 0 0 0 2 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="m11 16 6 5 9-9" stroke="#63f2c3" fill="none" stroke-width="3"/></svg>CloudTrim</strong>
+<a href="https://github.com/24bet10066/cloudtrim">Java source ↗</a></div></header>
+<main class="wrap">
+<div class="bar intro"><div><div class="caps">FINOPS &nbsp; / &nbsp; INTERACTIVE DEMO</div><h1>Cloud cost review</h1>
+<p>Find resources worth investigating. Nothing changes in your cloud account.</p></div>
+<div class="controls"><select id="dataset" aria-label="Inventory"><option value="demo">Demo · 35 resources</option><option value="aws-startup-export">AWS · Startup</option><option value="azure-nonprod-export">Azure · Non-production</option></select>
+<button id="import" class="accent">Import CSV</button><input type="file" accept=".csv,text/csv" id="file" hidden></div></div>
+<div class="bar notice"><span id="source" aria-live="polite">Loading sample inventory…</span><span>Processed in this tab only · <a href="aws-startup-export.csv" download>CSV template ↓</a></span></div>
+<noscript>Enable JavaScript to analyse resources in this tab.</noscript>
+<p id="error" role="alert" hidden></p>
+<section class="metrics" aria-label="Monthly estimates">
+<div><small>Monthly spend</small><strong id="spend">—</strong><small id="count"></small></div>
+<div><small>Potential savings / month</small><strong id="waste">—</strong><small id="ratio"></small></div>
+<div><small>Annual potential</small><strong id="annual">—</strong><small>At current monthly rates</small></div>
+<div><small>Open findings</small><strong id="open">—</strong><small id="reviewed"></small></div>
+</section>
+<section class="panel"><h2 id="insight">Opportunities by rule</h2><div id="breakdown"></div></section>
+<section class="panel"><div class="bar"><h2>Review findings</h2><div class="controls">
+<select id="filter" aria-label="Status"><option>Open</option><option>Resolved</option><option>Ignored</option><option>All</option></select>
+<button id="reset">Reset</button><button id="export">Export CSV ↓</button></div></div>
+<p class="helper">Select a row to inspect the rule. Status changes last until you reload or switch inventory.</p>
+<div id="list"></div></section>
+<footer>Screening estimates in USD. Check utilisation, recovery needs and commitments before making changes. No credentials, API calls to cloud providers or persistent storage.</footer>
+</main></body></html>

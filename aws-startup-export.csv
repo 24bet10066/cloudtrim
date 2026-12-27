@@ -1,0 +1,13 @@
+provider,resource_type,external_id,name,region,environment,status,monthly_cost_usd,average_cpu_percent,running_days,size_gb,tier,running24x7,attachment_status
+AWS,VM,i-0a1b2c3d4e5f67890,api-prod-1,us-east-1,prod,RUNNING,168.00,32,28,,,,
+AWS,VM,i-0123456789abcdef0,worker-dev-idle,us-east-1,dev,RUNNING,96.00,2.1,18,,,,
+AWS,VM,i-0fedcba9876543210,batch-staging-1,us-west-2,staging,RUNNING,74.50,18,14,,,,
+AWS,STORAGE_VOLUME,vol-0abc1234def567890,orphaned-build-volume,us-east-1,dev,UNATTACHED,42.00,,,250,,,UNATTACHED
+AWS,STORAGE_VOLUME,vol-0123abcdef4567890,api-data-volume,us-east-1,prod,ATTACHED,88.00,,,500,,,ATTACHED
+AWS,STORAGE_VOLUME,vol-0fed1234abc567890,staging-cache,us-west-2,staging,ATTACHED,31.00,,,150,,,ATTACHED
+AWS,PUBLIC_IP,eipalloc-0abcde1234567890,unused-static-ip,us-east-1,dev,ALLOCATED_IDLE,3.65,,,,,,
+AWS,PUBLIC_IP,eipalloc-0123abcde456789f0,edge-ingress-ip,us-east-1,prod,ATTACHED,3.65,,,,,,
+AWS,DATABASE,db-7KLMN0PQRSTU,orders-prod,us-east-1,prod,RUNNING,612.00,,,,high,true,
+AWS,DATABASE,db-DEV123456789,analytics-dev-large,us-east-1,dev,RUNNING,420.00,,,,high,true,
+AWS,DATABASE,db-STAGE1234567,events-staging-standard,us-west-2,staging,RUNNING,155.00,,,,standard,true,
+AWS,DATABASE,db-PROD12345678,identity-prod,us-east-1,prod,RUNNING,288.00,,,,standard,true,

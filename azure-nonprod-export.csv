@@ -1,0 +1,13 @@
+provider,resource_type,external_id,name,region,environment,status,monthly_cost_usd,average_cpu_percent,running_days,size_gb,tier,running24x7,attachment_status
+AZURE,VM,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-app/providers/Microsoft.Compute/virtualMachines/app-prod-01,app-prod-01,eastus,prod,RUNNING,154.00,28,30,,,,
+AZURE,VM,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-dev/providers/Microsoft.Compute/virtualMachines/etl-dev-idle,etl-dev-idle,eastus,dev,RUNNING,112.00,1.8,21,,,,
+AZURE,VM,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-test/providers/Microsoft.Compute/virtualMachines/test-runner-02, test-runner-02,centralus,staging,RUNNING,82.00,24,16,,,,
+AZURE,STORAGE_VOLUME,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-dev/providers/Microsoft.Compute/disks/disk-orphan-01,disk-orphan-01,eastus,dev,UNATTACHED,38.00,,,128,,,UNATTACHED
+AZURE,STORAGE_VOLUME,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-prod/providers/Microsoft.Compute/disks/disk-orders-01,disk-orders-01,eastus,prod,ATTACHED,95.00,,,512,,,ATTACHED
+AZURE,STORAGE_VOLUME,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-test/providers/Microsoft.Compute/disks/disk-test-cache,disk-test-cache,centralus,staging,ATTACHED,27.00,,,128,,,ATTACHED
+AZURE,PUBLIC_IP,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-dev/providers/Microsoft.Network/publicIPAddresses/pip-unused-dev,pip-unused-dev,eastus,dev,ALLOCATED_IDLE,3.65,,,,,,
+AZURE,PUBLIC_IP,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-prod/providers/Microsoft.Network/publicIPAddresses/pip-edge-prod,pip-edge-prod,eastus,prod,ATTACHED,3.65,,,,,,
+AZURE,DATABASE,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-prod/providers/Microsoft.Sql/servers/sql-orders/databases/orders-prod,orders-prod,eastus,prod,RUNNING,580.00,,,,high,true,
+AZURE,DATABASE,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-dev/providers/Microsoft.Sql/servers/sql-analytics/databases/analytics-dev,analytics-dev,eastus,dev,RUNNING,390.00,,,,high,true,
+AZURE,DATABASE,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-test/providers/Microsoft.Sql/servers/sql-events/databases/events-test,events-test,centralus,staging,RUNNING,145.00,,,,standard,true,
+AZURE,DATABASE,/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg-prod/providers/Microsoft.Sql/servers/sql-identity/databases/identity-prod,identity-prod,eastus,prod,RUNNING,265.00,,,,standard,true,
