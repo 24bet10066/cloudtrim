@@ -28,8 +28,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       PORT: 8080
       JAVA_TOOL_OPTIONS: -Xmx512m -XX:ActiveProcessorCount=2
-    ports:
-      - "127.0.0.1:8080:8080"
   gateway:
     image: caddy:2-alpine
     profiles: [public]

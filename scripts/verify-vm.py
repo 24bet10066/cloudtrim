@@ -15,7 +15,7 @@ def request(path, payload=None, token=None, content_type='application/json'):
     if token:
         headers['Authorization'] = 'Bearer ' + token
     data = json.dumps(payload).encode() if isinstance(payload, dict) else payload
-    req = Request('http://127.0.0.1/api/' + path, data=data, headers=headers)
+    req = Request('https://localhost/api/' + path, data=data, headers=headers)
     with urlopen(req, timeout=15) as res:
         return res.read().decode() if path.endswith('.csv') else json.load(res)
 
@@ -42,6 +42,9 @@ def verify():
     if os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('COMPOSE_PROJECT_NAME') != 'ctcheck':
         raise RuntimeError('Only run in the disposable CI project')
     wait_for_app()
+    with urlopen('http://localhost/', timeout=10) as res:
+        assert res.url == 'https://localhost/' and b'<title>CloudTrim' in res.read()
+    print('PASS HTTP redirect, trusted HTTPS and the web application')
     login = register()
     token = request('auth/login', login)['accessToken']
     data = Path('samples/aws-startup-export.csv').read_bytes()
