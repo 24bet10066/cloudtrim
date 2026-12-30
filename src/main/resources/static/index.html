@@ -16,7 +16,7 @@
         <span><span class="block text-xs font-bold tracking-[0.24em] text-cyan-300">CLOUDTRIM</span><span class="text-xl font-semibold">FinOps Command Center</span></span>
       </a>
       <div class="flex flex-wrap gap-3">
-        <button id="demo" class="rounded-lg bg-cyan-400 px-5 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Launch Live Demo</button>
+        <button id="demo" class="rounded-lg bg-cyan-400 px-5 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Try sample data</button>
         <button id="logout" class="hidden rounded-lg border border-slate-700 px-4 py-3 text-slate-300 hover:bg-slate-800">Sign out</button>
       </div>
     </header>
@@ -27,7 +27,7 @@
       <article class="rounded-2xl border border-slate-800 bg-slate-900 p-7">
         <p class="mb-2 text-sm font-semibold uppercase tracking-wider text-cyan-300">Secure workspace</p>
         <h1 class="mb-2 text-2xl font-bold">Sign in to your cloud portfolio</h1>
-        <p class="mb-6 text-sm text-slate-400">Tenant-isolated spend intelligence with deterministic savings calculations.</p>
+        <p class="mb-6 text-sm text-slate-400">Import an AWS or Azure inventory CSV to estimate monthly waste and track fixes.</p>
         <div class="mb-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-950 p-1">
           <button id="loginTab" class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium">Sign in</button>
           <button id="registerTab" class="rounded-md px-3 py-2 text-sm font-medium text-slate-400">Create workspace</button>
@@ -38,7 +38,7 @@
             <label class="block text-sm text-slate-300">Workspace slug<input id="tenantSlug" required maxlength="100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
           </div>
           <label class="block text-sm text-slate-300">Email<input id="email" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
-          <label id="loginTenantField" class="hidden block text-sm text-slate-300">Workspace slug<input id="loginTenantSlug" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
+          <label id="loginTenantField" class="hidden block text-sm text-slate-300">Workspace slug (optional)<input id="loginTenantSlug" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
           <label class="block text-sm text-slate-300">Password<input id="password" type="password" required minlength="8" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5"></label>
           <button id="authSubmit" class="w-full rounded-lg bg-white px-4 py-3 font-semibold text-slate-950 hover:bg-cyan-100">Sign in</button>
         </form>
@@ -46,22 +46,21 @@
       <aside class="flex flex-col justify-between rounded-2xl border border-cyan-900/60 bg-gradient-to-br from-cyan-950/70 to-slate-900 p-7">
         <div>
           <p class="mb-3 text-sm font-semibold uppercase tracking-wider text-cyan-300">Find the spend you can stop</p>
-          <h2 class="mb-4 text-3xl font-bold leading-tight">A clear path from cloud waste to verified savings.</h2>
-          <p class="text-slate-300">Run a representative scan of 35 AWS/Azure-style resources. The demo creates a private workspace and never requires an AI key.</p>
+          <h2 class="mb-4 text-3xl font-bold leading-tight">Which resources are costing you money?</h2>
+          <p class="text-slate-300">Try 35 sample resources in a separate workspace, or create your own to import inventory. No cloud credentials are needed.</p>
         </div>
         <div class="mt-8 rounded-xl border border-slate-700/80 bg-slate-950/60 p-5">
-          <p class="text-sm font-semibold text-white">Deterministic by design</p>
-          <p class="mt-2 text-sm leading-6 text-slate-400">Java rules calculate every recovery estimate. Optional Spring AI adds explanations only; without credentials, the structured FinOps advisor works locally.</p>
+          <p class="text-sm font-semibold text-white">How estimates work</p>
+          <p class="mt-2 text-sm leading-6 text-slate-400">Java rules flag idle compute, oversized databases, unattached storage and unused IPs. Check the estimate against your bill before making changes.</p>
         </div>
       </aside>
     </section>
 
     <section id="dashboard" class="hidden space-y-6">
       <div class="flex flex-wrap items-end justify-between gap-4">
-        <div><p class="text-sm text-cyan-300">PORTFOLIO OVERVIEW</p><h1 class="mt-1 text-2xl font-bold">Cloud cost, made actionable</h1></div>
+        <div><p class="text-sm text-cyan-300"><span id="inventoryLabel">YOUR INVENTORY</span></p><h1 class="mt-1 text-2xl font-bold">Cloud costs and findings</h1></div>
         <div class="flex flex-wrap gap-2">
-          <button id="scan" class="rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300">Run Scan Now</button>
-          <button id="importCsvButton" class="rounded-lg border border-cyan-700 px-4 py-2.5 font-semibold text-cyan-100 hover:bg-cyan-950">Import Cloud CSV</button>
+          <button id="importCsvButton" class="rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300">Import Cloud CSV</button>
           <input id="csvFile" type="file" accept=".csv,text/csv" class="sr-only">
           <button id="export" class="rounded-lg border border-slate-700 px-4 py-2.5 font-semibold text-slate-200 hover:bg-slate-800">Export CSV</button>
         </div>
@@ -108,6 +107,7 @@
 
   <script>
     const tokenKey = "cloudtrim.accessToken";
+    const sampleKey = "cloudtrim.sample";
     let mode = "login";
     let role = "";
     let findings = [];
@@ -151,16 +151,21 @@
       document.getElementById("auth").classList.add("hidden");
       document.getElementById("dashboard").classList.remove("hidden");
       document.getElementById("logout").classList.remove("hidden");
-      document.getElementById("scan").classList.toggle("hidden", role !== "ADMIN");
-      document.getElementById("importCsvButton").classList.toggle("hidden", role !== "ADMIN");
+      const sample = localStorage.getItem(sampleKey) === "true";
+      document.getElementById("inventoryLabel").textContent = sample ? "SAMPLE DATA" : "YOUR INVENTORY";
+      document.getElementById("demo").classList.add("hidden");
+      document.getElementById("importCsvButton").classList.toggle("hidden", sample || role !== "ADMIN");
     }
     function showAuth() {
+      document.getElementById("demo").classList.remove("hidden");
       document.getElementById("auth").classList.remove("hidden");
       document.getElementById("dashboard").classList.add("hidden");
       document.getElementById("logout").classList.add("hidden");
     }
-    function storeSession(auth) {
+    function storeSession(auth, sample = false) {
+      localStorage.setItem(sampleKey, String(sample));
       localStorage.setItem(tokenKey, auth.accessToken);
+      document.getElementById("password").value = "";
       role = auth.role;
       showDashboard();
     }
@@ -174,7 +179,7 @@
       try {
         const auth = await api(`/api/auth/${mode}`, {method: "POST", body: JSON.stringify(payload)});
         storeSession(auth);
-        notice("Workspace authenticated. Loading tenant data...");
+        notice("Workspace ready. Import a CSV to update your inventory.");
         await refresh();
       } catch (error) { notice(error.message, true); }
     }
@@ -185,7 +190,7 @@
           tenantName: "CloudTrim Live Demo", tenantSlug: `demo-${suffix}`,
           email: `demo-${suffix}@cloudtrim.local`, password: `Demo-${suffix.slice(0, 12)}!`
         })});
-        storeSession(auth);
+        storeSession(auth, true);
         const result = await api("/api/scan/demo", {method: "POST"});
         notice(`Live demo ready: scanned ${result.resourcesScanned} sample resources and generated tenant-scoped findings.`);
         await refresh();
@@ -209,6 +214,7 @@
         scales: {x: {ticks: {color: "#94a3b8"}, grid: {color: "#1e293b"}}, y: {ticks: {color: "#94a3b8"}, grid: {color: "#1e293b"}}}};
     }
     function renderCharts() {
+      if (typeof Chart === "undefined") return;
       const open = findings.filter(item => item.status === "OPEN");
       const rules = {};
       const environments = {};
@@ -244,7 +250,7 @@
           <td class="px-3 py-4"><span class="text-xs ${item.status === "OPEN" ? "text-amber-300" : "text-slate-400"}">${safe(item.status)}</span>
             <div class="mt-2 flex flex-wrap gap-2">${canManage && item.status === "OPEN" ? `<button class="finding-action rounded bg-emerald-900/70 px-2 py-1 text-xs text-emerald-200 hover:bg-emerald-800" data-action="resolve" data-id="${safe(item.id)}">Resolve</button><button class="finding-action rounded bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700" data-action="ignore" data-id="${safe(item.id)}">Ignore</button>` : ""}<button class="guide-finding rounded border border-cyan-900 px-2 py-1 text-xs text-cyan-200 hover:bg-cyan-950" data-id="${safe(item.id)}">AI guide</button></div>
           </td>
-        </tr>`).join("") : `<tr><td colspan="6" class="py-10 text-center text-slate-400">No findings match these filters. Run a scan to refresh inventory.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" class="py-10 text-center text-slate-400">No matching findings. Check your filters or import an inventory CSV in your own workspace.</td></tr>`;
     }
     async function refresh() {
       const [summary, loadedFindings] = await Promise.all([api("/api/dashboard"), api("/api/findings")]);
@@ -252,13 +258,6 @@
       renderKpis(summary);
       renderCharts();
       renderFindings();
-    }
-    async function runScan() {
-      try {
-        const result = await api("/api/scan/demo", {method: "POST"});
-        notice(`Scan complete: ${result.resourcesScanned} resources checked.`);
-        await refresh();
-      } catch (error) { notice(error.message, true); }
     }
     async function importCsv(event) {
       const file = event.target.files[0];
@@ -322,8 +321,15 @@
     document.getElementById("registerTab").addEventListener("click", () => setMode("register"));
     document.getElementById("authForm").addEventListener("submit", authenticate);
     document.getElementById("demo").addEventListener("click", launchDemo);
-    document.getElementById("logout").addEventListener("click", () => { localStorage.removeItem(tokenKey); role = ""; showAuth(); });
-    document.getElementById("scan").addEventListener("click", runScan);
+    document.getElementById("logout").addEventListener("click", () => {
+      localStorage.removeItem(sampleKey);
+      localStorage.removeItem(tokenKey);
+      location.reload();
+    });
+    window.addEventListener("storage", event => {
+      if (event.key === tokenKey) location.reload();
+    });
+
     document.getElementById("importCsvButton").addEventListener("click", () => document.getElementById("csvFile").click());
     document.getElementById("csvFile").addEventListener("change", importCsv);
     document.getElementById("export").addEventListener("click", exportCsv);
@@ -359,6 +365,7 @@
         showAuth();
       }
     }
+    setMode("login");
     restoreSession();
   </script>
 </body>

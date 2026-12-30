@@ -9,8 +9,10 @@ import com.cloudtrim.dashboard.DashboardService;
 import com.cloudtrim.tenant.Tenant;
 import com.cloudtrim.tenant.TenantRepository;
 import com.cloudtrim.waste.WasteRuleService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -39,10 +41,14 @@ public class CloudAccountService {
     @Transactional
     public int runDemoScan() {
         UUID tenantId = TenantContext.getRequired();
-        var tenant = tenantRepository.findById(tenantId).orElseThrow();
-        CloudAccount account = accountRepository.findByTenantId(tenantId).stream()
-                .filter(a -> "DEMO".equals(a.getProvider()))
-                .findFirst()
+        // Serialize the first import and first sample scan for this workspace.
+        var tenant = tenantRepository.findForUpdateById(tenantId).orElseThrow();
+        var accounts = accountRepository.findByTenantId(tenantId);
+        if (accounts.stream().anyMatch(a -> !"DEMO".equals(a.getProvider()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This workspace has its own inventory. Open the demo in a separate workspace.");
+        }
+        CloudAccount account = accounts.stream().findFirst()
                 .orElseGet(() -> accountRepository.save(
                         new CloudAccount(UUID.randomUUID(), tenant, "DEMO", "demo-account", "Live Demo Account")));
         int count = persistResources(tenantId, tenant, account, demoScanner.scan());
@@ -55,8 +61,13 @@ public class CloudAccountService {
     @Transactional
     public CsvImportResult importCsv(String provider, List<ScannedResource> resources) {
         UUID tenantId = TenantContext.getRequired();
-        var tenant = tenantRepository.findById(tenantId).orElseThrow();
-        CloudAccount account = accountRepository.findByTenantId(tenantId).stream()
+        var tenant = tenantRepository.findForUpdateById(tenantId).orElseThrow();
+        var accounts = accountRepository.findByTenantId(tenantId);
+        if (accounts.stream().anyMatch(a -> "DEMO".equals(a.getProvider()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This workspace contains samples. Create a separate workspace to import your inventory.");
+        }
+        CloudAccount account = accounts.stream()
                 .filter(existing -> provider.equals(existing.getProvider()))
                 .filter(existing -> "csv-import".equals(existing.getExternalAccountId()))
                 .findFirst()

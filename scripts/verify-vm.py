@@ -53,6 +53,15 @@ def register():
     return auth
 
 
+def expect_conflict(*args):
+    try:
+        request(*args)
+    except HTTPError as exc:
+        assert exc.code == 409, (args[0], exc.code)
+    else:
+        raise AssertionError('Sample and imported inventory were mixed')
+
+
 def check_recovery(compose):
     # All databases and test accounts live in the disposable CI project.
     pg = compose + ['exec', '-T', 'postgres']
@@ -94,8 +103,10 @@ def verify():
     data = Path('samples/aws-startup-export.csv').read_bytes()
     body = (b'--inventory\r\nContent-Disposition: form-data; name="file"; filename="aws.csv"\r\n'
             b'Content-Type: text/csv\r\n\r\n' + data + b'\r\n--inventory--\r\n')
-    result = request('scans/import-csv', body, token, 'multipart/form-data; boundary=inventory')
+    upload_type = 'multipart/form-data; boundary=inventory'
+    result = request('scans/import-csv', body, token, upload_type)
     assert result['resourcesImported'] == 12 and result['findingsAdded'] == 4
+    expect_conflict('scan/demo', {}, token)
     assert request('dashboard', token=token)['detectedMonthlyWasteUsd'] == 372.65
     findings = request('findings', token=token)
     assert len(findings) == 4
@@ -117,6 +128,10 @@ def verify():
     exported = list(csv.DictReader(io.StringIO(request('export/findings.csv', token=fresh))))
     assert len(exported) == 4 and sum(r['status'] == 'RESOLVED' for r in exported) == 1
     print('PASS database persistence across container replacement, fresh login and CSV export')
+    assert request('scan/demo', {}, other)['resourcesScanned'] == 35
+    expect_conflict('scans/import-csv', body, other, upload_type)
+    assert len(request('findings', token=fresh)) == 4
+    print('PASS samples and imported inventory stay separate in both directions')
 
 
 if __name__ == '__main__':
