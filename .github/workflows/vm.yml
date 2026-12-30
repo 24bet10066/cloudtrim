@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 15
     env:
       COMPOSE_PROJECT_NAME: ctcheck
+      # Allocate free loopback ports, including after container replacement.
+      GATEWAY_HTTP_BIND: "127.0.0.1:0"
+      GATEWAY_HTTPS_BIND: "127.0.0.1:0"
     steps:
       - uses: actions/checkout@v4
         with:
