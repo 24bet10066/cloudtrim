@@ -6,9 +6,26 @@ import os
 import secrets
 import subprocess
 import time
+from functools import lru_cache
+from http.client import HTTPConnection
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+
+compose = ['docker', 'compose', '-f', 'compose.vm.yml', '--profile', 'public']
+
+
+@lru_cache(maxsize=2)
+def gateway_port(target):
+    address = subprocess.check_output(compose + ['port', 'gateway', str(target)], text=True).strip()
+    host, port = address.rsplit(':', 1)
+    assert host == '127.0.0.1' and 0 < int(port) <= 65535, address
+    return int(port)
+
+
+def https(path):
+    return f'https://localhost:{gateway_port(443)}{path}'
 
 
 def request(path, payload=None, token=None, content_type='application/json'):
@@ -16,7 +33,7 @@ def request(path, payload=None, token=None, content_type='application/json'):
     if token:
         headers['Authorization'] = 'Bearer ' + token
     data = json.dumps(payload).encode() if isinstance(payload, dict) else payload
-    req = Request('https://localhost/api/' + path, data=data, headers=headers)
+    req = Request(https('/api/' + path), data=data, headers=headers)
     with urlopen(req, timeout=15) as res:
         return res.read().decode() if path.endswith('.csv') else json.load(res)
 
@@ -29,7 +46,7 @@ def health_status(response):
 
 
 def ready():
-    with urlopen('https://localhost/actuator/health', timeout=10) as res:
+    with urlopen(https('/actuator/health'), timeout=10) as res:
         return res.status == 200 and health_status(res) == 'UP'
 
 
@@ -95,8 +112,16 @@ def verify():
     if os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('COMPOSE_PROJECT_NAME') != 'ctcheck':
         raise RuntimeError('Only run in the disposable CI project')
     wait_for_app()
-    with urlopen('http://localhost/', timeout=10) as res:
-        assert res.url == 'https://localhost/' and b'<title>CloudTrim' in res.read()
+    # Check the public redirect without following it into a different service on port 443.
+    conn = HTTPConnection('127.0.0.1', gateway_port(80), timeout=10)
+    try:
+        conn.request('GET', '/', headers={'Host': 'localhost'})
+        redirect = conn.getresponse()
+        assert redirect.status == 308 and redirect.getheader('Location') == 'https://localhost/'
+    finally:
+        conn.close()
+    with urlopen(https('/'), timeout=10) as res:
+        assert res.status == 200 and b'<title>CloudTrim' in res.read()
     print('PASS HTTP redirect, trusted HTTPS and the web application')
     login = register()
     token = request('auth/login', login)['accessToken']
@@ -116,11 +141,11 @@ def verify():
     other = request('auth/login', register())['accessToken']
     assert request('findings', token=other) == []
     print('PASS finding resolution and independent second workspace')
-    compose = ['docker', 'compose', '-f', 'compose.vm.yml', '--profile', 'public']
     check_recovery(compose)
     assert request(target, token=token)['status'] == 'RESOLVED'
     subprocess.run(compose + ['stop'], check=True)
     subprocess.run(compose + ['up', '-d', '--force-recreate', '--wait', '--wait-timeout', '180'], check=True)
+    gateway_port.cache_clear()
     wait_for_app()
     fresh = request('auth/login', login)['accessToken']
     assert request(target, token=fresh)['status'] == 'RESOLVED'

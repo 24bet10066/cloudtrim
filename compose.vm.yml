@@ -46,8 +46,8 @@ services:
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${GATEWAY_HTTP_BIND:-80}:80"
+      - "${GATEWAY_HTTPS_BIND:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
