@@ -53,6 +53,7 @@ class CsvImportPipelineTest {
         AtomicReference<SavingsSnapshot> savedSnapshot = new AtomicReference<>();
 
         when(tenants.findById(tenantId)).thenReturn(Optional.of(tenant));
+        when(tenants.findForUpdateById(tenantId)).thenReturn(Optional.of(tenant));
         when(accounts.findByTenantId(tenantId)).thenReturn(List.of());
         when(accounts.save(any(CloudAccount.class))).thenAnswer(invocation -> {
             CloudAccount account = invocation.getArgument(0);

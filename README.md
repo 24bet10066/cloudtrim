@@ -4,8 +4,8 @@
 
 Review a sample inventory or import a CSV locally. The demo runs four cost rules in your browser. Run the Spring Boot app below for workspace accounts, saved history and AI briefings.
 
-CloudTrim turns cloud inventory into clear, tenant-scoped FinOps actions and measurable savings.
-Java rules keep every waste finding and recovery estimate deterministic; optional AI only explains what to do next.
+CloudTrim estimates the monthly cost of unused resources from an AWS or Azure inventory CSV.
+Java rules calculate each estimate. Optional AI explains the findings. Confirm actual savings against the next bill.
 
 ## Architecture
 
@@ -56,7 +56,9 @@ Requirements: Docker with Compose. No local Maven, database, AI key, or frontend
 docker compose up -d --build
 ```
 
-Open [http://localhost:8080](http://localhost:8080) and click **Launch Live Demo**. The app and Postgres containers have health checks. Local Compose uses an explicitly development-only JWT secret; set `JWT_SECRET` before deploying anywhere persistent.
+Open [http://localhost:8080](http://localhost:8080). Choose **Create workspace** to import your inventory, or **Try sample data** for a separate example workspace. The API rejects attempts to mix the two with HTTP 409. If a legacy workspace already contains both, export its findings and import the original inventory into a fresh workspace. Existing records are preserved.
+
+Local Compose uses a development-only JWT secret. For a persistent installation use the VM configuration below.
 
 Useful endpoints:
 
@@ -85,6 +87,30 @@ docker build -t cloudtrim:local .
 ```
 
 ## Deployment configuration
+
+### Single VM with HTTPS
+
+Use a dedicated checkout on a Linux VM with Docker Compose v2, Bash, OpenSSL, Python 3 and curl. Point a DNS hostname at the VM. Publish TCP 80 and 443 for Caddy and restrict SSH to trusted operators. Leave the app and database ports private.
+
+```bash
+bash scripts/start-vm.sh cloudtrim.example.org
+```
+
+Replace the example hostname with your own. On first launch the script generates a private `.env` and retains it for restarts. Protect this file with the backups. The script checks HTTPS and database availability at `/actuator/health`. The separate `/api/health` endpoint only checks the process.
+
+Before updating, record the running Git revision and take a PostgreSQL backup outside the checkout.
+
+```bash
+umask 077
+backup="$HOME/cloudtrim-$(date -u +%Y%m%dT%H%M%SZ).dump"
+docker compose -f compose.vm.yml exec -T postgres pg_dump -U cloudtrim -Fc cloudtrim > "$backup"
+```
+
+Keep an encrypted copy off the VM. Test restoration in an isolated database before a release. To roll back a compatible schema, check out the recorded revision and rerun the startup script with the same hostname and environment. If migrations are incompatible, first restore the backup in a separate database and validate it. Keep the original volume intact.
+
+For a release check, use an external browser to create a workspace, import a sanitized CSV, check the totals, resolve a finding, sign back in and export it. Confirm a second workspace sees none of those findings. The [ARM64 workflow](.github/workflows/vm.yml) exercises this API path with test fixtures and a disposable database. Its outage and cleanup steps are for CI only.
+
+### Environment variables
 
 The `prod` profile reads configuration from environment variables:
 
