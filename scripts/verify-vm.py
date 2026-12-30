@@ -21,20 +21,29 @@ def request(path, payload=None, token=None, content_type='application/json'):
         return res.read().decode() if path.endswith('.csv') else json.load(res)
 
 
+def health_status(response):
+    body = json.load(response)
+    # Boot may also name its health groups. Never expose their internals.
+    assert not {'components', 'details'}.intersection(body), 'Public health exposes details'
+    return body['status']
+
+
 def ready():
     with urlopen('https://localhost/actuator/health', timeout=10) as res:
-        return res.status == 200 and json.load(res) == {'status': 'UP'}
+        return res.status == 200 and health_status(res) == 'UP'
 
 
 def wait_for_app():
+    last = 'not ready'
     for _ in range(60):
         try:
             if ready():
                 return
-        except (OSError, ValueError):
-            pass
+            last = 'expected status UP'
+        except (OSError, ValueError) as exc:
+            last = str(exc)
         time.sleep(2)
-    raise RuntimeError('Application did not become healthy')
+    raise RuntimeError(f'Application did not become healthy: {last}')
 
 
 def register():
@@ -63,7 +72,7 @@ def check_recovery(compose):
         try:
             ready()
         except HTTPError as exc:
-            assert exc.code == 503 and json.load(exc) == {'status': 'DOWN'}
+            assert exc.code == 503 and health_status(exc) == 'DOWN'
         else:
             raise AssertionError('Readiness must fail when PostgreSQL is offline')
         assert request('health')['status'] == 'UP'
