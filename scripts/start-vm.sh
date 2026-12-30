@@ -27,7 +27,7 @@ compose=(docker compose --env-file .env -f compose.vm.yml --profile public)
 "${compose[@]}" up -d --build --wait --wait-timeout 180
 if [[ $host != localhost ]]; then
   curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors \
-    --max-time 10 "https://$host/api/health" |
+    --max-time 10 "https://$host/actuator/health" |
     python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["status"] == "UP" else 1)'
   echo "CloudTrim responded over HTTPS at https://$host"
 fi

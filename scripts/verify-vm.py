@@ -7,6 +7,7 @@ import secrets
 import subprocess
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -20,10 +21,15 @@ def request(path, payload=None, token=None, content_type='application/json'):
         return res.read().decode() if path.endswith('.csv') else json.load(res)
 
 
+def ready():
+    with urlopen('https://localhost/actuator/health', timeout=10) as res:
+        return res.status == 200 and json.load(res) == {'status': 'UP'}
+
+
 def wait_for_app():
     for _ in range(60):
         try:
-            if request('health')['status'] == 'UP':
+            if ready():
                 return
         except (OSError, ValueError):
             pass
@@ -36,6 +42,35 @@ def register():
     auth = dict(email=slug + '@example.invalid', tenantSlug=slug, password=secrets.token_urlsafe(32))
     request('auth/register', dict(**auth, tenantName='Integration check'))
     return auth
+
+
+def check_recovery(compose):
+    # All databases and test accounts live in the disposable CI project.
+    pg = compose + ['exec', '-T', 'postgres']
+    backup = subprocess.check_output(pg + ['pg_dump', '-U', 'cloudtrim', '-Fc', 'cloudtrim'])
+    subprocess.run(pg + ['createdb', '-U', 'cloudtrim', 'ct_restore'], check=True)
+    subprocess.run(pg + ['pg_restore', '-U', 'cloudtrim', '-d', 'ct_restore', '--exit-on-error'],
+                   input=backup, check=True)
+    query = ('SELECT (SELECT count(*) FROM cloud_resources), count(*), '
+             "count(*) FILTER (WHERE status = 'RESOLVED') FROM waste_findings")
+    for name in ['cloudtrim', 'ct_restore']:
+        counts = subprocess.check_output(pg + ['psql', '-U', 'cloudtrim', '-d', name, '-XAtc', query])
+        assert counts.strip() == b'12|4|1', (name, counts)
+    print('PASS independent PostgreSQL restore with 12 resources, 4 findings and 1 resolution')
+
+    subprocess.run(compose + ['stop', 'postgres'], check=True)
+    try:
+        try:
+            ready()
+        except HTTPError as exc:
+            assert exc.code == 503 and json.load(exc) == {'status': 'DOWN'}
+        else:
+            raise AssertionError('Readiness must fail when PostgreSQL is offline')
+        assert request('health')['status'] == 'UP'
+    finally:
+        subprocess.run(compose + ['start', 'postgres'], check=True)
+    wait_for_app()
+    print('PASS database outage returns 503, process remains live and readiness recovers')
 
 
 def verify():
@@ -62,6 +97,8 @@ def verify():
     assert request('findings', token=other) == []
     print('PASS finding resolution and independent second workspace')
     compose = ['docker', 'compose', '-f', 'compose.vm.yml', '--profile', 'public']
+    check_recovery(compose)
+    assert request(target, token=token)['status'] == 'RESOLVED'
     subprocess.run(compose + ['stop'], check=True)
     subprocess.run(compose + ['up', '-d', '--force-recreate', '--wait', '--wait-timeout', '180'], check=True)
     wait_for_app()
