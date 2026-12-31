@@ -15,6 +15,12 @@ The public page runs inside your browser. No cloud login, saved accounts or real
 The $231 difference is a reviewed estimate. Check the next bill before reporting savings.
 The Spring Boot deployment below adds authenticated workspaces, PostgreSQL history and optional AI explanations.
 
+## Review a saved workspace
+
+[CI](https://github.com/24bet10066/cloudtrim/actions/workflows/ci.yml) runs the packaged Spring app in Chrome with outside requests blocked. It creates a workspace, imports the AWS sample, resolves the $231 finding and signs in again. The open filter should show three results. The authenticated export includes the full history, including the resolved row.
+
+The dashboard groups the open estimates by rule and environment. Marking an issue resolved records a decision. The legacy API fields `realizedSavingsUsd` and `realizedSavingsInr` total estimates from resolved records and do not measure billing changes.
+
 ## Architecture
 
 ```mermaid
@@ -166,12 +172,15 @@ Accepted resource types are `VM`, `STORAGE_VOLUME`, `PUBLIC_IP`, and `DATABASE`.
 Sample files: [AWS startup export](./samples/aws-startup-export.csv) and [Azure non-production export](./samples/azure-nonprod-export.csv).
 Remediation commands are suggestions only and are never run by CloudTrim; review them before execution.
 
-### Deploy with Render and Neon
+### Dashboard assets
 
-1. Create a Neon PostgreSQL database and copy its connection hostname, database, username, and password. Configure its JDBC URL as `jdbc:postgresql://<host>/<database>?sslmode=require`.
-2. In Render, create a **Web Service** from this repository and choose **Docker** as the runtime.
-3. Add `SPRING_PROFILES_ACTIVE=prod`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and a strong `JWT_SECRET` as Render environment variables. Add `OPENAI_API_KEY` only if live AI explanations are wanted.
-4. Render supplies `PORT`; CloudTrim binds to it. Use `/api/health` as the Render health-check path. Database migrations run automatically through Flyway.
+The app serves its own stylesheet and renders the cost breakdowns as labelled bars. There are no runtime CDN dependencies. After changing utility classes in the dashboard, regenerate the checked-in stylesheet from the repository root.
+
+```bash
+npx --yes tailwindcss@3.4.19 -i scripts/dashboard.css --content src/main/resources/static/index.html --minify -o src/main/resources/static/dashboard.css
+```
+
+### Container configuration
 
 For local Docker Compose, copy `.env.example` to `.env` and set your values. Example production container invocation:
 

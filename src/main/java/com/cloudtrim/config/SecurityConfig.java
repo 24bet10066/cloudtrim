@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/api/health", "/actuator/health",
-                                "/actuator/health/**", "/", "/index.html")
+                                "/actuator/health/**", "/", "/index.html", "/dashboard.css")
                         .permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
