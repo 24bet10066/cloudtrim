@@ -40,13 +40,14 @@ public class WasteRuleService {
     @Transactional
     public int runRules() {
         UUID tenantId = TenantContext.getRequired();
-        Tenant tenant = tenantRepository.findById(tenantId).orElseThrow();
+        // Take the same workspace lock as CSV imports before checking for duplicates.
+        Tenant tenant = tenantRepository.findForUpdateById(tenantId).orElseThrow();
         int added = 0;
         for (CloudResource resource : resourceRepository.findByTenantId(tenantId)) {
             CloudAccount account = resourceAccount(resource, tenantId);
             for (WasteRule rule : rules) {
                 Optional<WasteFindingCandidate> candidate = rule.evaluate(account, resource);
-                if (candidate.isPresent() && !findingRepository.existsByTenantIdAndCloudResourceIdAndRuleCodeAndStatus(
+                if (candidate.isPresent() && !findingRepository.alreadyReported(
                         tenantId, resource.getId(), rule.code(), WasteFinding.Status.OPEN)) {
                     WasteFindingCandidate value = candidate.get();
                     findingRepository.save(new WasteFinding(tenant, account, resource, rule.code(),

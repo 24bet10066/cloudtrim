@@ -70,7 +70,7 @@ class CsvImportPipelineTest {
             return resource;
         });
         when(resources.findByTenantId(tenantId)).thenAnswer(invocation -> List.copyOf(savedResources));
-        when(findings.existsByTenantIdAndCloudResourceIdAndRuleCodeAndStatus(
+        when(findings.alreadyReported(
                 any(), any(), any(), any())).thenReturn(false);
         when(findings.save(any(WasteFinding.class))).thenAnswer(invocation -> {
             WasteFinding finding = invocation.getArgument(0);

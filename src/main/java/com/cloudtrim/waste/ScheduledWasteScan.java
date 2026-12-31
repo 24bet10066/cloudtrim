@@ -22,17 +22,27 @@ public class ScheduledWasteScan {
         this.wasteRuleService = wasteRuleService;
     }
 
-    @Scheduled(cron = "${cloudtrim.schedule.daily-cron:0 0 2 * * *}")
+    @Scheduled(cron = "${cloudtrim.schedule.daily-cron:0 0 2 * * *}",
+            zone = "${cloudtrim.schedule.zone:UTC}")
     public void runDaily() {
-        for (UUID tenantId : accountRepository.findAll().stream()
-                .map(account -> account.getTenant().getId()).distinct().toList()) {
+        long started = System.nanoTime();
+        var tenants = accountRepository.findDistinctTenantIds();
+        int failures = 0;
+        int added = 0;
+        for (UUID tenantId : tenants) {
             TenantContext.set(tenantId);
             try {
-                int findings = wasteRuleService.runRules();
-                log.info("Daily waste scan tenant={} open findings added={}", tenantId, findings);
+                added += wasteRuleService.runRules();
+            } catch (RuntimeException failure) {
+                // Each tenant has a separate transaction. Do not log imported data.
+                failures++;
+                log.error("Daily waste scan failed tenant={} cause={}", tenantId,
+                        failure.getClass().getSimpleName());
             } finally {
                 TenantContext.clear();
             }
         }
+        log.info("Daily waste scan tenants={} failed={} added={} durationMs={}",
+                tenants.size(), failures, added, (System.nanoTime() - started) / 1_000_000);
     }
 }
