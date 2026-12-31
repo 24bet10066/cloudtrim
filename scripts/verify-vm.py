@@ -108,6 +108,29 @@ def check_recovery(compose):
     print('PASS database outage returns 503, process remains live and readiness recovers')
 
 
+def check_scheduled_scan(token, body, upload_type, read_log):
+    current = request('findings?status=OPEN', token=token)
+    assert len(current) == 3
+    ignored = 'findings/' + current[0]['id'] + '/ignore'
+    assert request(ignored, {}, token)['status'] == 'IGNORED'
+    # Wait for two completed scans so at least one started after the review.
+    marker = 'Daily waste scan tenants=1 failed=0 added=0 '
+    before = read_log().count(marker)
+    deadline = time.monotonic() + 30
+    while read_log().count(marker) < before + 2:
+        if time.monotonic() >= deadline:
+            raise AssertionError('No two successful scheduled scans within 30s')
+        time.sleep(1)
+    assert len(request('findings', token=token)) == 4
+    assert len(request('findings?status=OPEN', token=token)) == 2
+    print('PASS scheduled scans preserve resolved and ignored findings')
+    # The unchanged real-world problem is observed again in a fresh upload.
+    assert request('scans/import-csv', body, token, upload_type)['findingsAdded'] == 2
+    assert request('scans/import-csv', body, token, upload_type)['findingsAdded'] == 0
+    assert len(request('findings?status=OPEN', token=token)) == 4
+    print('PASS fresh inventory reopens two issues once, without duplicate open findings')
+
+
 def verify():
     if os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('COMPOSE_PROJECT_NAME') != 'ctcheck':
         raise RuntimeError('Only run in the disposable CI project')
@@ -153,9 +176,11 @@ def verify():
     exported = list(csv.DictReader(io.StringIO(request('export/findings.csv', token=fresh))))
     assert len(exported) == 4 and sum(r['status'] == 'RESOLVED' for r in exported) == 1
     print('PASS database persistence across container replacement, fresh login and CSV export')
+    check_scheduled_scan(fresh, body, upload_type, lambda: subprocess.check_output(
+        compose + ['logs', '--no-color', 'app'], text=True))
     assert request('scan/demo', {}, other)['resourcesScanned'] == 35
     expect_conflict('scans/import-csv', body, other, upload_type)
-    assert len(request('findings', token=fresh)) == 4
+    assert len(request('findings', token=fresh)) == 6
     print('PASS samples and imported inventory stay separate in both directions')
 
 

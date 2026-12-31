@@ -40,9 +40,9 @@ class WasteRuleServiceTest {
         TenantRepository tenants = mock(TenantRepository.class);
         AtomicBoolean openFindingExists = new AtomicBoolean(false);
         when(resources.findByTenantId(tenantId)).thenReturn(List.of(resource));
-        when(tenants.findById(tenantId)).thenReturn(Optional.of(tenant));
+        when(tenants.findForUpdateById(tenantId)).thenReturn(Optional.of(tenant));
         when(accounts.findByIdAndTenantId(account.getId(), tenantId)).thenReturn(Optional.of(account));
-        when(findings.existsByTenantIdAndCloudResourceIdAndRuleCodeAndStatus(
+        when(findings.alreadyReported(
                 tenantId, resource.getId(), "TEST_RULE", WasteFinding.Status.OPEN))
                 .thenAnswer(invocation -> openFindingExists.get());
         when(findings.save(any(WasteFinding.class))).thenAnswer(invocation -> {
@@ -79,7 +79,7 @@ class WasteRuleServiceTest {
         WasteFindingRepository findings = mock(WasteFindingRepository.class);
         TenantRepository tenants = mock(TenantRepository.class);
         when(resources.findByTenantId(tenantId)).thenReturn(List.of());
-        when(tenants.findById(tenantId)).thenReturn(Optional.of(tenant));
+        when(tenants.findForUpdateById(tenantId)).thenReturn(Optional.of(tenant));
         WasteRuleService service = new WasteRuleService(resources, findings, mock(CloudAccountRepository.class),
                 tenants, List.of());
         TenantContext.set(tenantId);

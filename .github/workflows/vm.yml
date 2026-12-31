@@ -1,6 +1,10 @@
 name: ARM64 deployment check
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * 1'  # Weekly, 06:47 India time
+  pull_request:
+    paths: ['src/**', 'pom.xml', 'Dockerfile', '.dockerignore', 'compose.vm.yml', 'Caddyfile', 'scripts/**', 'samples/**', '.github/workflows/vm.yml']
   push:
     branches: [main, deploy/arm64]
     paths: ['src/**', 'pom.xml', 'Dockerfile', '.dockerignore', 'compose.vm.yml', 'Caddyfile', 'scripts/start-vm.sh', 'scripts/verify-vm.py', 'samples/**', '.github/workflows/vm.yml']
@@ -12,6 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       COMPOSE_PROJECT_NAME: ctcheck
+      SCAN_CRON: "*/5 * * * * *"  # Only in this temporary CI stack
       # Allocate free loopback ports, including after container replacement.
       GATEWAY_HTTP_BIND: "127.0.0.1:0"
       GATEWAY_HTTPS_BIND: "127.0.0.1:0"

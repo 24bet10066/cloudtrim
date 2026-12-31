@@ -1,0 +1,27 @@
+name: Public cost review
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2 * * *' # 07:53 IST
+  pull_request:
+    paths: ['scripts/check-public.cjs', '.github/workflows/public.yml', 'samples/**']
+  push:
+    branches: [main, gh-pages]
+    paths: ['scripts/check-public.cjs', '.github/workflows/public.yml', 'samples/**', '*.js', '*.html', '*.csv']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install browser driver in the temporary runner
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/check" playwright-core@1.56.1
+      - name: Check the public dashboard with synthetic inventory
+        env:
+          NODE_PATH: ${{ runner.temp }}/check/node_modules
+          CLOUDTRIM_PUBLIC_URL: ${{ vars.CLOUDTRIM_PUBLIC_URL }}
+        run: node scripts/check-public.cjs

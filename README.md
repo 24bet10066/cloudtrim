@@ -1,11 +1,19 @@
 # CloudTrim
 
-[Try the browser demo](https://24bet10066.github.io/cloudtrim/)
+[Open the cost review](https://24bet10066.github.io/cloudtrim/) · [Browser checks](https://github.com/24bet10066/cloudtrim/actions/workflows/public.yml) · [ARM64 deployment tests](https://github.com/24bet10066/cloudtrim/actions/workflows/vm.yml)
 
-Review a sample inventory or import a CSV locally. The demo runs four cost rules in your browser. Run the Spring Boot app below for workspace accounts, saved history and AI briefings.
+An idle machine is easy to flag. Deciding whether to switch it off takes more context.
+CloudTrim reads AWS or Azure inventory CSVs and shows which resources to investigate first.
 
-CloudTrim estimates the monthly cost of unused resources from an AWS or Azure inventory CSV.
-Java rules calculate each estimate. Optional AI explains the findings. Confirm actual savings against the next bill.
+**Try a cost review in one minute**
+
+1. Choose **AWS · Startup**. The sample contains 12 resources. Four findings account for an estimated $372.65 a month.
+2. Inspect **analytics-dev-large**. The rule estimates a 55% reduction on a $420 monthly development database. Check the workload and owner before resizing.
+3. Mark it resolved. The remaining estimate falls to $141.65. Export the three open findings to hand off to the team.
+
+The public page runs inside your browser. No cloud login, saved accounts or real infrastructure changes.
+The $231 difference is a reviewed estimate. Check the next bill before reporting savings.
+The Spring Boot deployment below adds authenticated workspaces, PostgreSQL history and optional AI explanations.
 
 ## Architecture
 
@@ -109,6 +117,19 @@ docker compose -f compose.vm.yml exec -T postgres pg_dump -U cloudtrim -Fc cloud
 Keep an encrypted copy off the VM. Test restoration in an isolated database before a release. To roll back a compatible schema, check out the recorded revision and rerun the startup script with the same hostname and environment. If migrations are incompatible, first restore the backup in a separate database and validate it. Keep the original volume intact.
 
 For a release check, use an external browser to create a workspace, import a sanitized CSV, check the totals, resolve a finding, sign back in and export it. Confirm a second workspace sees none of those findings. The [ARM64 workflow](.github/workflows/vm.yml) exercises this API path with test fixtures and a disposable database. Its outage and cleanup steps are for CI only.
+
+### Scheduled checks
+
+| When | What runs | What to check |
+| --- | --- | --- |
+| Daily at 02:00 UTC (07:30 IST) | Spring re-evaluates each workspace's stored inventory while the server is running. | Look for the scan count, failures, new findings and duration in the application log. |
+| Daily at 07:53 IST | GitHub Actions opens the public page at mobile width, checks the Azure sample, imports the AWS fixture, resolves a finding and reads the export. | See the browser run for load time and the failed step, if any. |
+| Monday at 06:47 IST | A temporary ARM64 stack verifies TLS, PostgreSQL recovery, restarts and scheduled scans. | The test uses a five-second cron only in CI. It removes the stack afterwards. |
+
+Set `SCAN_CRON` (six Spring fields) and `SCAN_ZONE` in the VM's `.env` to change the scan window. Use `SCAN_CRON=-` to disable it.
+Each workspace has its own transaction. The scanner shares the import lock, continues after a workspace fails and leaves reviewed findings closed until a new observation arrives. It does not fetch new provider data or replay a missed cron run after downtime.
+
+After verifying a live VM, set the GitHub Actions repository variable `CLOUDTRIM_PUBLIC_URL` to its public HTTPS origin. The browser job will then also require `/actuator/health` to return HTTP 200 and `UP`. An unset variable skips that check. Scheduled runs can be delayed. They do not keep a sleeping service warm.
 
 ### Environment variables
 
