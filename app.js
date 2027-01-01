@@ -11,6 +11,7 @@ function load(data,label){
   report();reset();
 }
 function reset(){
+  $('decision').hidden=true;
   findings=scan(inventory);
   $('filter').value='Open';
   render();
@@ -22,8 +23,13 @@ async function sample(){
     const response=await fetch(name+'.csv');
     if(!response.ok)throw Error('Sample unavailable. Retry or choose a file.');
     const text=await response.text();
-    if(turn===loading)load(text,'Sample inventory');
-  }catch(e){report(e.message)}
+    if(turn!==loading)return;
+    load(text,'Sample inventory');
+    if(name==='aws-startup-export'){
+      const first=$('list').querySelector('details');
+      if(first)first.open=true;
+    }
+  }catch(e){if(turn===loading)report(e.message)}
 }
 function render(){
   const open=findings.filter(f=>f.status==='Open');
@@ -50,11 +56,22 @@ function render(){
     const detail=node('div','','detail'),controls=node('div','','controls');
     detail.append(node('small',severity+' · '+r.region+' · '+r.external_id+' · '+money(r.cents)+'/month'));
     const evidence=code==='IDLE_VM'?r.average_cpu_percent+'% average CPU, '+r.running_days+' days running. ':'';
-    detail.append(node('p',evidence+info));
+    const math=code==='OVERSIZED_NON_PROD_DATABASE'
+      ? money(r.cents)+' × 55% = '+money(cents)+' per month'
+      : money(cents)+' per month if the full charge can be avoided';
+    detail.append(node('p',evidence+info),node('p',math));
     for(const [next,label] of [['Resolved','Mark resolved'],['Ignored','Ignore'],['Open','Reopen']]){
       if(status===next)continue;
       const btn=node('button',label,next==='Resolved'?'accent':'');
-      btn.onclick=()=>{f.status=next;render()};controls.append(btn);
+      btn.onclick=()=>{
+        f.status=next;
+        render();
+        const remaining=total(findings.filter(item=>item.status==='Open'));
+        const decision=$('decision');
+        decision.textContent=r.name+' · '+next+'. Open estimate '+money(waste)+' → '+money(remaining)+'. This review does not change the cloud bill.';
+        decision.hidden=false;
+      };
+      controls.append(btn);
     }
     detail.append(controls);row.append(bar,detail);$('list').append(row);
   }
@@ -78,7 +95,7 @@ $('file').onchange=async()=>{
       const opt=node('option','Local CSV');opt.id='custom';opt.value='';opt.disabled=true;$('dataset').append(opt);
     }
     $('dataset').value='';
-  }catch(e){report('Import failed. '+e.message)}
+  }catch(e){if(turn===loading)report('Import failed. '+e.message)}
 };
 $('export').onclick=()=>{
   const data=[['resource','environment','rule','status','estimated_monthly_usd'],...findings.filter(visible).map(f=>[f.r.name,f.r.environment,f.code,f.status,(f.cents/100).toFixed(2)])];
@@ -86,4 +103,7 @@ $('export').onclick=()=>{
   link.download='cloudtrim-findings.csv';link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
 };
+const requested=new URLSearchParams(location.search).get('sample');
+if(requested==='aws')$('dataset').value='aws-startup-export';
+if(requested==='azure')$('dataset').value='azure-nonprod-export';
 sample();

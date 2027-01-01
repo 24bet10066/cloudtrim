@@ -69,3 +69,6 @@ summary small{grid-column:1;grid-row:3}
 summary .tag{grid-column:2;grid-row:2;justify-self:end}
 }
 @media(max-width:480px){.intro{margin-top:22px}.controls{gap:6px}button,select{padding:8px;font-size:13px}.metrics>div{padding:12px}#breakdown{gap:12px}.metrics small{font-size:12px}.notice{display:block}.notice span{display:block}.panel{padding:14px}}
+header nav{display:flex;align-items:center;gap:22px}
+@media(max-width:510px){header .bar{gap:8px;padding-top:12px;padding-bottom:12px}header nav{gap:14px}header nav a{font-size:13px}.brand{font-size:19px;gap:6px}.brand svg{width:28px;height:28px}}
+.decision{padding:10px 14px;border-left:3px solid var(--accent);background:var(--soft);color:var(--ink);overflow-wrap:anywhere;font-size:14px}
