@@ -160,8 +160,8 @@ The environment template is [.env.example](./.env.example). `CORS_ALLOWED_ORIGIN
 
 Sign in as an `ADMIN`, choose **Import Cloud CSV**, and select an AWS or Azure inventory export. The upload is validated,
 scoped to the authenticated tenant, upserted into its provider-specific CSV import account, evaluated by the same four
-deterministic waste rules, and recorded in that day's savings snapshot. The dashboard refreshes its spend KPIs, findings,
-charts, remediation suggestions, and AI briefing after import. A CSV must contain one provider and these headers:
+deterministic waste rules, and recorded in that day's savings snapshot. The dashboard refreshes its costs and findings immediately.
+Request a briefing when needed. Importing a file never triggers an AI call. A CSV must contain one provider and these headers:
 
 ```text
 provider,resource_type,external_id,name,region,environment,status,monthly_cost_usd

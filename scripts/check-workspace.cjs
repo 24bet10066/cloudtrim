@@ -16,6 +16,10 @@ async function check() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     page.setDefaultTimeout(12000);
     const errors = [];
+    let briefings = 0;
+    page.on('request', req => {
+      if (req.url() === origin + '/api/ai/executive-briefing') briefings++;
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -42,8 +46,14 @@ async function check() {
     assert.match(await page.innerText('#kpis'), /\$372\.65/);
     assert.equal(await page.locator('#findings tr').count(), 4);
     assert.match(await page.innerText('#ruleChart'), /\$231\.00/);
+    assert.equal(briefings, 0, 'Import must not trigger a briefing');
+    await page.click('#briefingButton');
+    await page.locator('#briefing').getByText('$372.65/month', { exact: true }).waitFor();
     await review.getByRole('button', { name: 'Resolve', exact: true }).click();
     await review.getByText('RESOLVED', { exact: true }).waitFor();
+    assert.equal(await page.isVisible('#briefing'), false, 'Previous estimate should disappear');
+    await page.click('#briefingButton');
+    await page.locator('#briefing').getByText('$141.65/month', { exact: true }).waitFor();
     await page.click('#logout');
     await page.locator('#loginTenantSlug').waitFor();
     await page.fill('#loginTenantSlug', slug);

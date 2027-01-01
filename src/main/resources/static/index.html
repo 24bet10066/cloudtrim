@@ -61,7 +61,7 @@
         <div class="flex flex-wrap gap-2">
           <button id="importCsvButton" class="rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan-300">Import Cloud CSV</button>
           <input id="csvFile" type="file" accept=".csv,text/csv" class="sr-only">
-          <button id="export" class="rounded-lg border border-slate-700 px-4 py-2.5 font-semibold text-slate-200 hover:bg-slate-800">Export CSV</button>
+          <button id="export" class="rounded-lg border border-slate-700 px-4 py-2.5 font-semibold text-slate-200 hover:bg-slate-800">Export full history</button>
         </div>
       </div>
 
@@ -96,7 +96,7 @@
 
       <article class="rounded-2xl border border-cyan-900/60 bg-gradient-to-r from-cyan-950/50 to-slate-900 p-5 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-          <div><p class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Advisor</p><h2 class="mt-1 text-xl font-semibold">AI Executive Briefing</h2><p class="mt-1 text-sm text-slate-400">Read-only analysis scoped to your active tenant.</p></div>
+          <div><p class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Advisor</p><h2 class="mt-1 text-xl font-semibold">Cost review briefing</h2><p class="mt-1 text-sm text-slate-400">Generate a summary of open findings. The default version uses local rules.</p></div>
           <button id="briefingButton" class="rounded-lg border border-cyan-700 px-4 py-2.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-900/60">Generate briefing</button>
         </div>
         <div id="briefing" class="mt-5 hidden rounded-xl border border-slate-700 bg-slate-950/70 p-5"></div>
@@ -110,6 +110,7 @@
     let mode = "login";
     let role = "";
     let findings = [];
+    let reviewVersion = 0;
     const money = value => new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 2}).format(Number(value || 0));
     const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
     function notice(message, isError = false) {
@@ -249,6 +250,10 @@
     async function refresh() {
       const [summary, loadedFindings] = await Promise.all([api("/api/dashboard"), api("/api/findings")]);
       findings = loadedFindings;
+      reviewVersion++;
+      const panel = document.getElementById("briefing");
+      panel.classList.add("hidden");
+      panel.replaceChildren();
       renderKpis(summary);
       renderBreakdown("ruleChart", item => item.ruleCode.replaceAll("_", " "));
       renderBreakdown("environmentChart", item => (item.environment || "Unknown").toUpperCase());
@@ -263,24 +268,26 @@
       try {
         const result = await api("/api/scans/import-csv", {method: "POST", body: form});
         await refresh();
-        notice(`Imported ${result.resourcesImported} resources; added ${result.findingsAdded} new findings.`);
-        await showBriefing();
+        notice(`Imported ${result.resourcesImported} resources. Added ${result.findingsAdded} new findings.`);
       } catch (error) { notice(error.message, true); }
     }
     async function showBriefing() {
       const button = document.getElementById("briefingButton");
+      const version = ++reviewVersion;
       const panel = document.getElementById("briefing");
       button.disabled = true;
       button.textContent = "Preparing...";
       try {
         const result = await api("/api/ai/executive-briefing", {method: "POST"});
+        if (version !== reviewVersion) return;
         panel.classList.remove("hidden");
         const isAi = result.mode === "SPRING_AI";
-        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "DETERMINISTIC FALLBACK"}</span></div>
+        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "LOCAL RULES"}</span></div>
           <p class="mb-3 text-sm text-slate-300">Estimated recovery: <strong>${money(result.estimatedMonthlyRecoveryUsd)}/month</strong> · <strong>${money(result.estimatedAnnualRecoveryUsd)}/year</strong></p>
           <h4 class="mb-2 text-sm font-semibold text-slate-200">Priority actions</h4><ul class="mb-4 list-disc space-y-1 pl-5 text-sm text-slate-300">${(result.priorityActions || []).map(action => `<li>${safe(action)}</li>`).join("")}</ul>
           <h4 class="mb-2 text-sm font-semibold text-slate-200">Risk-aware remediation plan</h4><pre class="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">${safe(result.remediationPlan)}</pre>`;
       } catch (error) {
+        if (version !== reviewVersion) return;
         panel.classList.remove("hidden");
         panel.textContent = error.message;
       } finally {
@@ -290,16 +297,18 @@
     }
     async function showFindingGuide(id, button) {
       button.disabled = true;
+      const version = ++reviewVersion;
       const panel = document.getElementById("briefing");
       try {
         const result = await api(`/api/ai/findings/${encodeURIComponent(id)}/remediation-guide`, {method: "POST"});
+        if (version !== reviewVersion) return;
         panel.classList.remove("hidden");
         const isAi = result.mode === "SPRING_AI";
-        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "DETERMINISTIC FALLBACK"}</span></div>
+        panel.innerHTML = `<div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">${safe(result.executiveSummary)}</h3><span class="rounded-full ${isAi ? "bg-cyan-950 text-cyan-200" : "bg-amber-950 text-amber-200"} px-3 py-1 text-xs font-semibold">${isAi ? "LIVE SPRING AI" : "LOCAL RULES"}</span></div>
           <p class="mb-3 text-sm text-slate-300">Finding recovery: <strong>${money(result.estimatedMonthlyRecoveryUsd)}/month</strong> · <strong>${money(result.estimatedAnnualRecoveryUsd)}/year</strong></p>
           <pre class="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">${safe(result.remediationPlan)}</pre>`;
         panel.scrollIntoView({behavior: "smooth", block: "nearest"});
-      } catch (error) { notice(error.message, true); }
+      } catch (error) { if (version === reviewVersion) notice(error.message, true); }
       finally { button.disabled = false; }
     }
     async function exportCsv() {

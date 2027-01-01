@@ -18,13 +18,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Compile the standalone dashboard stylesheet
-        run: npx --yes tailwindcss@3.4.19 -i scripts/dashboard.css --content src/main/resources/static/index.html --minify -o src/main/resources/static/dashboard.css
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dashboard-css
-          path: src/main/resources/static/dashboard.css
-          retention-days: 1
+      - name: Check that the packaged stylesheet matches the dashboard
+        run: |
+          npx --yes tailwindcss@3.4.19 -i scripts/dashboard.css --content src/main/resources/static/index.html --minify -o "$RUNNER_TEMP/dashboard.css"
+          cmp "$RUNNER_TEMP/dashboard.css" src/main/resources/static/dashboard.css
       - run: mvn clean verify
       - run: docker build -t cloudtrim:ci .
       - name: Exercise the packaged workspace in Chrome with external requests blocked
