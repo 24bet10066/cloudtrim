@@ -4,15 +4,42 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Check that the packaged stylesheet matches the dashboard
+        run: |
+          npx --yes tailwindcss@3.4.19 -i scripts/dashboard.css --content src/main/resources/static/index.html --minify -o "$RUNNER_TEMP/dashboard.css"
+          cmp "$RUNNER_TEMP/dashboard.css" src/main/resources/static/dashboard.css
       - run: mvn clean verify
       - run: docker build -t cloudtrim:ci .
+      - name: Exercise the packaged workspace in Chrome with external requests blocked
+        timeout-minutes: 5
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export SCAN_CRON=-
+          cat > "$RUNNER_TEMP/browser.yml" <<'EOF'
+          services:
+            app:
+              image: cloudtrim:ci
+              ports: ["127.0.0.1:0:8080"]
+          EOF
+          stack=(docker compose -p ctui -f compose.vm.yml -f "$RUNNER_TEMP/browser.yml")
+          trap '"${stack[@]}" down -v' EXIT
+          "${stack[@]}" up -d --no-build --wait --wait-timeout 140
+          address=$("${stack[@]}" port app 8080)
+          export CHECK_PORT="${address##*:}"
+          npm install --ignore-scripts --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/check" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/check/node_modules" node scripts/check-workspace.cjs
